@@ -36,9 +36,10 @@ function buildUrl(path, token) {
   return `${base}${path}?token=${encodeURIComponent(token)}`;
 }
 
-function render({ subject, intro, action, footer }, path, token) {
+function render({ to, subject, intro, action, footer }, path, token) {
   const url = buildUrl(path, token);
   return {
+    to,
     subject,
     url,
     text: `${intro}\n\n${url}\n\n${footer}`,
@@ -46,12 +47,12 @@ function render({ subject, intro, action, footer }, path, token) {
   };
 }
 
-export function buildVerificationEmail({ lang, token }) {
+export function buildVerificationEmail({ to, lang, token }) {
   const copy = COPY[lang] || COPY.fr;
-  return render(copy.verification, '/verification-email', token);
+  return render({ to, ...copy.verification }, '/verification-email', token);
 }
 
-export function buildPasswordResetEmail({ lang, token }) {
+export function buildPasswordResetEmail({ to, lang, token }) {
   const copy = COPY[lang] || COPY.fr;
-  return render(copy.passwordReset, '/reinitialisation', token);
+  return render({ to, ...copy.passwordReset }, '/reinitialisation', token);
 }

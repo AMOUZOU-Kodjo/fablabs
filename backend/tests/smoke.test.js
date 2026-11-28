@@ -61,3 +61,9 @@ test('sendEmail envoie via Brevo avec api-key et expediteur', async () => {
     }
   }
 });
+
+test('buildVerificationEmail conserve le destinataire', async () => {
+  const { buildVerificationEmail } = await import('../src/modules/email/email.templates.js?brevo-recipient-test');
+  const message = buildVerificationEmail({ to: 'user@example.com', lang: 'fr', token: 'token' });
+  assert.equal(message.to, 'user@example.com');
+});

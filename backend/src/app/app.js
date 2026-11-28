@@ -15,6 +15,7 @@ import v1Routes from '../http/routes/v1/index.js';
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(requestId);
 app.use(requestLogger);
 app.use(securityHeaders);

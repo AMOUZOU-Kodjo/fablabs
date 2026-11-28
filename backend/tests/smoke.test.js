@@ -25,3 +25,39 @@ test('sha256 deterministic', () => {
   assert.equal(sha256('abc'), sha256('abc'));
   assert.notEqual(sha256('abc'), sha256('abcd'));
 });
+
+test('sendEmail envoie via Brevo avec api-key et expediteur', async () => {
+  const previous = {
+    provider: process.env.EMAIL_PROVIDER,
+    apiKey: process.env.EMAIL_API_KEY,
+    from: process.env.EMAIL_FROM,
+    fetch: globalThis.fetch,
+  };
+  process.env.EMAIL_PROVIDER = 'brevo';
+  process.env.EMAIL_API_KEY = 'xkeysib-test';
+  process.env.EMAIL_FROM = 'FabLabs <no-reply@example.com>';
+  let call;
+  globalThis.fetch = async (url, options) => {
+    call = { url, options };
+    return { ok: true, status: 201, json: async () => ({ messageId: 'brevo-1' }) };
+  };
+  try {
+    const { sendEmail } = await import('../src/modules/email/email.adapter.js?brevo-test');
+    const messageId = await sendEmail({ to: 'user@example.com', subject: 'Sujet', html: '<p>Bonjour</p>', text: 'Bonjour' });
+    assert.equal(messageId, 'brevo-1');
+    assert.equal(call.url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(call.options.headers['api-key'], 'xkeysib-test');
+    const body = JSON.parse(call.options.body);
+    assert.deepEqual(body.sender, { name: 'FabLabs', email: 'no-reply@example.com' });
+    assert.deepEqual(body.to, [{ email: 'user@example.com' }]);
+    assert.equal(body.subject, 'Sujet');
+    assert.equal(body.htmlContent, '<p>Bonjour</p>');
+    assert.equal('textContent' in body, false);
+  } finally {
+    globalThis.fetch = previous.fetch;
+    for (const [key, value] of Object.entries({ EMAIL_PROVIDER: previous.provider, EMAIL_API_KEY: previous.apiKey, EMAIL_FROM: previous.from })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});

@@ -42,7 +42,7 @@ export const meService = {
       if (!ok) throw new AppError('AUTH_INVALID_CREDENTIALS');
       await authRepository.updatePassword(client, user.id, await hashPassword(body.newPassword));
       await authRepository.revokeUserSessions(client, user.id, 'password_change');
-      await client.query(`INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent) VALUES ($1,'auth.change_password','user',$1,'success',$2,$3,$4)`, [user.id, meta.requestId, meta.ip, meta.userAgent]);
+      await client.query(`INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent) VALUES ($1,'auth.change_password','user',$1::varchar,'success',$2,$3,$4)`, [user.id, meta.requestId, meta.ip, meta.userAgent]);
     });
   },
   async listSessions(userId, currentSessionId) {

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { parsePagination, pageMeta } from '../src/shared/utils/pagination.js';
 import { normalizeLang, pickLang } from '../src/shared/utils/lang.js';
 import { sha256 } from '../src/shared/utils/crypto.js';
@@ -66,4 +67,15 @@ test('buildVerificationEmail conserve le destinataire', async () => {
   const { buildVerificationEmail } = await import('../src/modules/email/email.templates.js?brevo-recipient-test');
   const message = buildVerificationEmail({ to: 'user@example.com', lang: 'fr', token: 'token' });
   assert.equal(message.to, 'user@example.com');
+});
+
+test('audit logs castent entity_id en varchar', async () => {
+  const auth = await readFile(new URL('../src/modules/auth/auth.service.js', import.meta.url), 'utf8');
+  const me = await readFile(new URL('../src/modules/users/me.service.js', import.meta.url), 'utf8');
+  for (const action of ['auth.verify_email', 'auth.login', 'auth.reset_password']) {
+    const line = auth.split('\n').find((value) => value.includes(`'${action}'`));
+    assert.match(line, /\$1::varchar/);
+  }
+  const line = me.split('\n').find((value) => value.includes("'auth.change_password'"));
+  assert.match(line, /\$1::varchar/);
 });

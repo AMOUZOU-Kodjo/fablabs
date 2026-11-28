@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import { asyncHandler } from '../../../shared/utils/async-handler.js';
+import { requireAuth } from '../../middlewares/require-auth.js';
+import { validate } from '../../middlewares/validate.js';
+import { meController } from '../../../modules/users/me.controller.js';
+import { patchMeSchema, patchLangSchema, patchPasswordSchema, notificationPreferencesSchema } from '../../validators/me.schemas.js';
+import { z } from 'zod';
+
+const r = Router();
+r.use(requireAuth);
+r.get('/', asyncHandler(meController.getMe));
+r.patch('/profile', validate({ body: patchMeSchema }), asyncHandler(meController.patchMe));
+r.patch('/lang', validate({ body: patchLangSchema }), asyncHandler(meController.patchLang));
+r.patch('/password', validate({ body: patchPasswordSchema }), asyncHandler(meController.patchPassword));
+r.get('/sessions', asyncHandler(meController.listSessions));
+r.delete('/sessions/:sessionId', validate({ params: z.object({ sessionId: z.string().uuid() }) }), asyncHandler(meController.revokeSession));
+r.get('/notification-preferences', asyncHandler(meController.getNotificationPreferences));
+r.patch('/notification-preferences', validate({ body: notificationPreferencesSchema }), asyncHandler(meController.patchNotificationPreferences));
+r.get('/organizations', asyncHandler(meController.getOrganizations));
+export default r;

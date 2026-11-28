@@ -1,0 +1,54 @@
+import { Router } from 'express';
+import { notFound } from '../../middlewares/notFound.js';
+import authRoutes from './auth.routes.js';
+import meRoutes from './me.routes.js';
+import organizationsRoutes from './organizations.routes.js';
+import archivesRoutes from './archives.routes.js';
+import searchRoutes from './search.routes.js';
+import mapRoutes from './map.routes.js';
+import statsRoutes from './stats.routes.js';
+import filesRoutes from './files.routes.js';
+import notificationsRoutes from './notifications.routes.js';
+import submissionsRoutes from './submissions.routes.js';
+import moderationRoutes from './moderation.routes.js';
+import moderatorsRoutes from './moderators.routes.js';
+import verificationRoutes from './verification.routes.js';
+import reportsRoutes from './reports.routes.js';
+import reexaminationsRoutes from './reexaminations.routes.js';
+import adminRoutes from './admin.routes.js';
+import usersRoutes from './users.routes.js';
+import projectsRoutes from './projects.routes.js';
+import documentsRoutes from './documents.routes.js';
+import equipmentRoutes from './equipment.routes.js';
+import eventsRoutes from './events.routes.js';
+import { asyncHandler } from '../../../shared/utils/async-handler.js';
+import { ok, withRequestMeta } from '../../../shared/utils/http.js';
+
+const router = Router();
+
+router.get('/', asyncHandler(async (req, res) => ok(res, { version: 'v1' }, withRequestMeta(req))));
+router.use('/auth', authRoutes);
+router.use('/me', meRoutes);
+router.use('/organizations', organizationsRoutes);
+router.use('/archives', archivesRoutes);
+router.use('/search', searchRoutes);
+router.use('/map', mapRoutes);
+router.use('/stats', statsRoutes);
+router.use('/files', filesRoutes);
+router.use('/notifications', notificationsRoutes);
+router.use('/submissions', submissionsRoutes);
+router.use('/moderation', moderationRoutes);
+router.use('/moderators', moderatorsRoutes);
+router.use('/verification-cases', verificationRoutes);
+router.use('/content-reports', reportsRoutes);
+router.use('/reexaminations', reexaminationsRoutes);
+router.use('/admin', adminRoutes);
+router.use('/users', usersRoutes);
+router.use('/projects', projectsRoutes);
+router.use('/documents', documentsRoutes);
+router.use('/equipment', equipmentRoutes);
+router.use('/events', eventsRoutes);
+
+router.use(notFound);
+
+export default router;

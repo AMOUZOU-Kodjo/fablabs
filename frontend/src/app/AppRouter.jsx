@@ -7,7 +7,6 @@ import { Skeleton } from '../components/common/Skeleton.jsx';
 import { ROUTES } from '../constants/routes.js';
 import { PublicLayout } from '../layouts/PublicLayout.jsx';
 import { AppLayout } from '../layouts/AppLayout.jsx';
-import { PlaceholderPage } from '../pages/PlaceholderPage.jsx';
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage.jsx';
 import { NotFoundPage } from '../pages/errors/NotFoundPage.jsx';
 import { ServerErrorPage } from '../pages/errors/ServerErrorPage.jsx';
@@ -108,9 +107,14 @@ const MyOrganizationsPage = lazy(() =>
     default: module.MyOrganizationsPage,
   })),
 );
-
-const placeholder = (title, description) => (
-  <PlaceholderPage title={title} description={description} />
+const SubmitPage = lazy(() =>
+  import('../pages/submit/SubmitPage.jsx').then((module) => ({ default: module.SubmitPage })),
+);
+const ModerationPage = lazy(() =>
+  import('../pages/moderation/ModerationPage.jsx').then((module) => ({ default: module.ModerationPage })),
+);
+const AdminPage = lazy(() =>
+  import('../pages/admin/AdminPage.jsx').then((module) => ({ default: module.AdminPage })),
 );
 
 function RouteFallback() {
@@ -166,15 +170,12 @@ export function AppRouter() {
         <Route path={ROUTES.submissionCorrections} element={publicPage(<CorrectionPage />)} />
         <Route path={ROUTES.notifications} element={publicPage(<NotificationsPage />)} />
         <Route path={ROUTES.myOrganizations} element={publicPage(<MyOrganizationsPage />)} />
-        <Route
-          path={ROUTES.submit}
-          element={placeholder('Nouvelle contribution', 'Formulaire de soumission guidé.')}
-        />
+        <Route path={ROUTES.submit} element={publicPage(<SubmitPage />)} />
         <Route
           path={ROUTES.moderation}
           element={
             <RequirePermission code="submission.decide">
-              {placeholder('Modération', 'File de revue des soumissions.')}
+              {publicPage(<ModerationPage />)}
             </RequirePermission>
           }
         />
@@ -182,7 +183,7 @@ export function AppRouter() {
           path={ROUTES.admin}
           element={
             <RequirePermission code="user.read:any_private">
-              {placeholder('Administration', 'Utilisateurs, rôles et santé du système.')}
+              {publicPage(<AdminPage />)}
             </RequirePermission>
           }
         />

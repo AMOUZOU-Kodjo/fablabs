@@ -1,0 +1,137 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Alert, Badge, Button, Field, Input } from '../../components/common/index.js';
+import { createUploadIntent, completeUpload } from '../../api/files.js';
+import { createSubmission } from '../../api/submissions.js';
+import { submissionPath } from '../../constants/routes.js';
+import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
+import { useToast } from '../../hooks/useToast.js';
+import { api } from '../../api/client.js';
+
+const ITEM_TYPES = ['project', 'document', 'equipment', 'event'];
+
+async function readFileAsSha256(file) {
+  const buf = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function SubmitPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { show } = useToast();
+  const [step, setStep] = useState(1);
+  const [error, setError] = useState('');
+  const [draft, setDraft] = useState(null);
+  const [form, setForm] = useState({ itemType: 'project', titleFr: '', summaryFr: '', bodyFr: '', sensitivity: 'public', visibility: 'public' });
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [rights, setRights] = useState({ licenseCode: 'CC-BY-4.0', attributionText: '', reuseAllowed: true });
+
+  useDocumentMeta(t('submit.title'), t('submit.description'));
+
+  const createDraft = useMutation({
+    mutationFn: () => api.post('/archives', {
+      itemType: form.itemType,
+      sensitivity: form.sensitivity,
+      visibility: form.visibility,
+      translations: [{ lang: 'fr', title: form.titleFr, summary: form.summaryFr, body: form.bodyFr, tags: [] }],
+      licenseCode: rights.licenseCode || null,
+      attributionText: rights.attributionText || null,
+      reuseAllowed: rights.reuseAllowed,
+      fileIds: files.map((f) => f.fileId),
+    }),
+    onSuccess: (data) => { setDraft(data); setStep(2); setError(''); },
+    onError: (e) => setError(e.message || t('common.error')),
+  });
+
+  async function uploadSelected(file) {
+    setUploading(true);
+    setError('');
+    try {
+      const sha256 = await readFileAsSha256(file);
+      const intent = await createUploadIntent({ purpose: 'archive_attachment', originalFilename: file.name, mimeType: file.type || 'application/octet-stream', byteSize: file.size });
+      const fileId = intent.fileId || intent.data?.fileId;
+      const uploadUrl = intent.uploadUrl || intent.data?.uploadUrl;
+      const method = intent.method || intent.data?.method || 'PUT';
+      if (uploadUrl) {
+        await fetch(uploadUrl, { method, body: file, headers: intent.headers || intent.data?.headers || { 'Content-Type': file.type || 'application/octet-stream' } });
+      }
+      await completeUpload(fileId, { sha256, publicUrl: intent.publicUrl || intent.data?.publicUrl });
+      setFiles((current) => [...current, { fileId, name: file.name }]);
+      if (draft?.id) {
+        const nextIds = [...files.map((f) => f.fileId), fileId];
+        await api.patch(`/archives/${encodeURIComponent(draft.id)}`, { fileIds: nextIds });
+      }
+      show(t('submit.fileAdded'));
+    } catch (e) {
+      setError(e.message || t('common.error'));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      if (!draft?.id) throw new Error('Draft missing');
+      await api.patch(`/archives/${encodeURIComponent(draft.id)}`, {
+        licenseCode: rights.licenseCode || null,
+        attributionText: rights.attributionText || null,
+        reuseAllowed: rights.reuseAllowed,
+        fileIds: files.map((f) => f.fileId),
+      });
+      return createSubmission({ archiveItemId: draft.id, submissionKind: 'new' });
+    },
+    onSuccess: (submission) => {
+      queryClient.invalidateQueries({ queryKey: ['submissions'] });
+      show(t('submit.submitted'));
+      navigate(submissionPath(submission.id));
+    },
+    onError: (e) => setError(e.message || t('common.error')),
+  });
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-2xl font-semibold">{t('submit.title')}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t('submit.description')}</p>
+      </header>
+      <div className="flex gap-2 text-sm">{[1, 2, 3].map((n) => <Badge key={n} tone={step === n ? 'info' : 'neutral'}>{t('submit.step', { n })}</Badge>)}</div>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {step === 1 && (
+        <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+          <Field label={t('submit.itemType')} htmlFor="itemType">
+            <select id="itemType" className="w-full rounded-md border border-slate-300 px-3 py-2" value={form.itemType} onChange={(e) => setForm({ ...form, itemType: e.target.value })}>
+              {ITEM_TYPES.map((type) => <option key={type} value={type}>{t(`types.${type}`, type)}</option>)}
+            </select>
+          </Field>
+          <Field label={t('submit.titleFr')} htmlFor="titleFr"><Input id="titleFr" value={form.titleFr} onChange={(e) => setForm({ ...form, titleFr: e.target.value })} /></Field>
+          <Field label={t('submit.summaryFr')} htmlFor="summaryFr"><textarea id="summaryFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={3} value={form.summaryFr} onChange={(e) => setForm({ ...form, summaryFr: e.target.value })} /></Field>
+          <Field label={t('submit.bodyFr')} htmlFor="bodyFr"><textarea id="bodyFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={8} value={form.bodyFr} onChange={(e) => setForm({ ...form, bodyFr: e.target.value })} /></Field>
+          <div className="flex justify-end"><Button onClick={() => createDraft.mutate()} disabled={createDraft.isPending || !form.titleFr.trim()}>{createDraft.isPending ? t('common.loading') : t('common.next')}</Button></div>
+        </section>
+      )}
+      {step === 2 && (
+        <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="font-semibold">{t('submit.files')}</h2>
+          <input type="file" onChange={(e) => e.target.files?.[0] && uploadSelected(e.target.files[0])} disabled={uploading} />
+          {uploading && <p className="text-sm text-slate-500">{t('common.loading')}</p>}
+          <ul className="text-sm text-slate-700">{files.map((f) => <li key={f.fileId}>{f.name}</li>)}</ul>
+          <div className="flex justify-between"><Button variant="secondary" onClick={() => setStep(1)}>{t('common.back')}</Button><Button onClick={() => setStep(3)}>{t('common.next')}</Button></div>
+        </section>
+      )}
+      {step === 3 && (
+        <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="font-semibold">{t('submit.rights')}</h2>
+          <Field label={t('submit.license')} htmlFor="licenseCode"><Input id="licenseCode" value={rights.licenseCode} onChange={(e) => setRights({ ...rights, licenseCode: e.target.value })} /></Field>
+          <Field label={t('submit.attribution')} htmlFor="attributionText"><Input id="attributionText" value={rights.attributionText} onChange={(e) => setRights({ ...rights, attributionText: e.target.value })} /></Field>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rights.reuseAllowed} onChange={(e) => setRights({ ...rights, reuseAllowed: e.target.checked })} />{t('submit.reuseAllowed')}</label>
+          <div className="flex justify-between"><Button variant="secondary" onClick={() => setStep(2)}>{t('common.back')}</Button><Button onClick={() => submitMutation.mutate()} disabled={submitMutation.isPending || !draft?.id}>{submitMutation.isPending ? t('common.loading') : t('submit.submit')}</Button></div>
+        </section>
+      )}
+    </div>
+  );
+}

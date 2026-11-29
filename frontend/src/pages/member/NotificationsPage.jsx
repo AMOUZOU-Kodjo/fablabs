@@ -21,7 +21,7 @@ export function NotificationsPage() {
   const lang = currentLang();
   const query = useQuery({
     queryKey: ['notifications', unreadOnly],
-    queryFn: ({ signal }) => listNotifications({ limit: 50, unreadOnly }, { signal }),
+    queryFn: ({ signal }) => listNotifications({ limit: 50, unread: unreadOnly ? 'true' : undefined }, { signal }),
     staleTime: 30_000,
   });
 
@@ -33,7 +33,7 @@ export function NotificationsPage() {
     },
   });
   const markAll = useMutation({
-    mutationFn: () => markNotificationsRead([]),
+    mutationFn: () => markNotificationsRead(),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['notifications'] });
       setNotice(t('notifications.allMarked'));
@@ -80,11 +80,12 @@ export function NotificationsPage() {
           <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
             {notifications.map((notification) => {
               const title =
+                notification.title ||
                 notification.payload?.title ||
                 t(`notifications.types.${notification.type}`, {
                   defaultValue: t('notifications.types.default'),
                 });
-              const body = notification.payload?.body || notification.payload?.message || '';
+              const body = notification.body || notification.payload?.body || notification.payload?.message || '';
               return (
                 <li
                   key={notification.id}

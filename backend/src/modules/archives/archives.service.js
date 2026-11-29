@@ -117,6 +117,49 @@ async function loadSpecialized(db, archiveItemId, itemType) {
   return null;
 }
 
+
+async function archivePayloadSnapshot(client, archiveId) {
+  const { rows } = await client.query(`SELECT * FROM archive_items WHERE id=$1`, [archiveId]);
+  const archive = rows[0];
+  const translations = (await client.query(`SELECT lang,title,summary,body,tags FROM archive_item_translations WHERE archive_item_id=$1`, [archiveId])).rows;
+  const files = (await client.query(`SELECT file_id,role FROM archive_item_files WHERE archive_item_id=$1 ORDER BY added_at ASC`, [archiveId])).rows;
+  const auth = (await client.query(`SELECT license_code,attribution_text,reuse_allowed,valid_from,valid_to FROM publication_authorizations WHERE archive_item_id=$1 ORDER BY created_at DESC LIMIT 1`, [archiveId])).rows[0] || null;
+  return {
+    translations: translations.map((t) => ({ ...t, tags: t.tags || [] })),
+    fileIds: files.map((f) => f.file_id),
+    fileRoles: files.reduce((acc, f) => ({ ...acc, [f.file_id]: f.role }), {}),
+    sensitivity: archive?.sensitivity,
+    visibility: archive?.visibility,
+    officialStatus: archive?.official_status,
+    publicationAuthorization: auth,
+  };
+}
+
+async function upsertPublicationAuthorization(client, archiveId, body, userId) {
+  const hasRights = body.licenseCode !== undefined || body.attributionText !== undefined || body.reuseAllowed !== undefined || body.validFrom !== undefined || body.validTo !== undefined;
+  if (!hasRights) return;
+  await client.query(
+    `INSERT INTO publication_authorizations (archive_item_id,license_code,attribution_text,reuse_allowed,valid_from,valid_to,created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [archiveId, body.licenseCode || null, body.attributionText || null, body.reuseAllowed ?? false, body.validFrom || null, body.validTo || null, userId]
+  );
+}
+
+async function attachFiles(client, archiveId, fileIds, userId) {
+  if (!Array.isArray(fileIds)) return;
+  for (const fileId of fileIds) {
+    if (!fileId) continue;
+    const file = (await client.query(`SELECT id, scan_status, deleted_at FROM files WHERE id=$1`, [fileId])).rows[0];
+    if (!file || file.deleted_at) throw new AppError('NOT_FOUND', [{ field: 'fileIds', issue: 'file_not_found' }]);
+    if (file.scan_status !== 'clean') throw new AppError('FILE_NOT_CLEAN');
+    await client.query(
+      `INSERT INTO archive_item_files (archive_item_id,file_id,role,added_by)
+       VALUES ($1,$2,'attachment',$3)
+       ON CONFLICT (archive_item_id,file_id) DO NOTHING`,
+      [archiveId, fileId, userId]
+    );
+  }
+}
 export const archivesService = {
   async list({ limit, offset, query = {}, lang, acceptLanguage }) {
     const l = pickLang(lang, acceptLanguage).lang;
@@ -248,13 +291,16 @@ export const archivesService = {
         await client.query(`INSERT INTO archive_item_translations (archive_item_id,lang,title,summary,body,tags) VALUES ($1,$2,$3,$4,$5,$6)`,
           [item.id, t.lang, t.title, t.summary || null, t.body || null, t.tags || []]);
       }
+      await upsertPublicationAuthorization(client, item.id, body, user.id);
+      await attachFiles(client, item.id, body.fileIds, user.id);
+      const payload = await archivePayloadSnapshot(client, item.id);
       const vRes = await client.query(
         `INSERT INTO content_versions (archive_item_id, version_number, payload, is_major_change, created_by)
          VALUES ($1,1,$2::jsonb,true,$3) RETURNING *`,
-        [item.id, JSON.stringify({ translations: body.translations, sensitivity: item.sensitivity, visibility: item.visibility }), user.id]
+        [item.id, JSON.stringify(payload), user.id]
       );
       await client.query(`UPDATE archive_items SET current_version_id=$2, updated_at=now() WHERE id=$1`, [item.id, vRes.rows[0].id]);
-      return { id: item.id, editorialStatus: 'draft', currentVersionId: vRes.rows[0].id, translations: body.translations };
+      return this.getById(item.id, 'fr', user);
     });
   },
 
@@ -270,7 +316,7 @@ export const archivesService = {
         if (body[k] !== undefined) { fields.push(`${col}=$${i++}`); values.push(body[k]); }
       }
       if (fields.length) await client.query(`UPDATE archive_items SET ${fields.join(', ')}, updated_at=now() WHERE id=$1`, values);
-      if (body.translations) {
+      if (Array.isArray(body.translations)) {
         for (const t of body.translations) {
           await client.query(
             `INSERT INTO archive_item_translations (archive_item_id,lang,title,summary,body,tags) VALUES ($1,$2,$3,$4,$5,$6)
@@ -279,6 +325,8 @@ export const archivesService = {
           );
         }
       }
+      await upsertPublicationAuthorization(client, id, body, user.id);
+      await attachFiles(client, id, body.fileIds, user.id);
       return this.getById(id, 'fr', user);
     });
   },

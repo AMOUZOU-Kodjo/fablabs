@@ -66,16 +66,39 @@ export const authService = {
     });
   },
 
-  async verifyEmail({ email, code }, reqMeta) {
+  async verifyEmail({ email, code, token }, reqMeta) {
     const MAX_ATTEMPTS = 5;
     return withTransaction(async (client) => {
-      const user = await authRepository.findUserByEmail(client, email);
+      let user = null;
+      let tokens = [];
+      if (email) {
+        user = await authRepository.findUserByEmail(client, email);
+        if (!user) throw new AppError('TOKEN_INVALID');
+        tokens = await authRepository.findPendingVerificationTokens(client, user.id);
+      } else if (token) {
+        // legacy token-only contract: resolve by token hash across pending verification tokens
+        const tokenHash = hmacSha256(token, env.SESSION_COOKIE_SECRET);
+        const { rows } = await client.query(
+          `SELECT t.*, u.*,
+                  u.id AS user_id_real, t.id AS token_id_real, t.attempts AS token_attempts, t.token_hash AS token_hash_real
+           FROM auth_tokens t JOIN users u ON u.id=t.user_id
+           WHERE t.purpose='email_verification' AND t.consumed_at IS NULL AND t.expires_at > now() AND t.token_hash=$1
+           ORDER BY t.created_at DESC LIMIT 1`,
+          [tokenHash]
+        );
+        if (rows[0]) {
+          user = rows[0];
+          user.id = rows[0].user_id_real;
+          tokens = [{ id: rows[0].token_id_real, attempts: rows[0].token_attempts, token_hash: rows[0].token_hash_real }];
+        }
+      }
       if (!user) throw new AppError('TOKEN_INVALID');
-      const tokens = await authRepository.findPendingVerificationTokens(client, user.id);
+      if (!tokens.length) tokens = await authRepository.findPendingVerificationTokens(client, user.id);
       if (!tokens.length) throw new AppError('TOKEN_INVALID');
       if (tokens[0].attempts >= MAX_ATTEMPTS) throw new AppError('TOO_MANY_ATTEMPTS');
-      const codeHash = hmacSha256(code, env.SESSION_COOKIE_SECRET);
-      const matched = tokens.find((token) => token.token_hash === codeHash);
+      const raw = code || token;
+      const codeHash = hmacSha256(raw, env.SESSION_COOKIE_SECRET);
+      const matched = tokens.find((t) => t.token_hash === codeHash);
       if (!matched) {
         await authRepository.incrementTokenAttempts(client, tokens[0].id);
         throw new AppError('TOKEN_INVALID');

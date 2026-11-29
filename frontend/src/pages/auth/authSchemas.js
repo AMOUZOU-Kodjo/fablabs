@@ -8,7 +8,7 @@ const emailField = z
 
 const passwordField = z.string().min(12, 'auth.validation.passwordMin');
 
-const tokenField = z.string().trim().min(16, 'auth.validation.tokenInvalid');
+const tokenField = z.string().trim().min(1, 'auth.validation.tokenInvalid');
 const codeField = z.string().trim().regex(/^\d{6}$/, 'auth.validation.tokenInvalid');
 
 export const loginSchema = z.object({
@@ -29,7 +29,28 @@ export const registerSchema = z
     path: ['confirmPassword'],
   });
 
-export const verifyEmailSchema = z.object({ email: emailField, code: codeField });
+export const verifyEmailSchema = z
+  .object({
+    email: z.union([emailField, z.literal('')]).optional(),
+    code: z.union([codeField, z.literal('')]).optional(),
+    token: z.union([tokenField, z.literal('')]).optional(),
+  })
+  .superRefine((values, ctx) => {
+    const hasToken = Boolean(values.token?.trim());
+    const hasEmail = Boolean(values.email?.trim());
+    const hasCode = Boolean(values.code?.trim());
+    if (hasToken) return;
+    if (hasEmail && hasCode) return;
+    if (!hasEmail) ctx.addIssue({ code: 'custom', path: ['email'], message: 'auth.validation.emailRequired' });
+    if (!hasCode) ctx.addIssue({ code: 'custom', path: ['code'], message: 'auth.validation.tokenInvalid' });
+  })
+  .transform((values) => {
+    const token = values.token?.trim();
+    const email = values.email?.trim();
+    const code = values.code?.trim();
+    if (token && !email && !code) return { token };
+    return { email, code };
+  });
 
 export const forgotPasswordSchema = z.object({ email: emailField });
 

@@ -1,5 +1,6 @@
 import { AppError } from '../../shared/errors/app-error.js';
 import { sha256 } from '../../shared/utils/crypto.js';
+import { security } from '../../config/security.js';
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 

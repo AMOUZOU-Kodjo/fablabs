@@ -59,7 +59,23 @@ export const meService = {
   async getNotificationPreferences(userId) {
     const { rows } = await pool.query(`SELECT email_submission_updates, email_moderation_alerts, email_organization_updates FROM notification_preferences WHERE user_id=$1`, [userId]);
     const r = rows[0] || { email_submission_updates: true, email_moderation_alerts: true, email_organization_updates: true };
+    const dto = {
+      email: {
+        submissionUpdates: r.email_submission_updates,
+        moderationAlerts: r.email_moderation_alerts,
+        organizationUpdates: r.email_organization_updates,
+        security: true,
+      },
+      inApp: {
+        submissionUpdates: true,
+        moderationAlerts: true,
+        organizationUpdates: true,
+        security: true,
+      },
+    };
+    // legacy flat fields for existing clients
     return {
+      ...dto,
       emailSubmissionUpdates: r.email_submission_updates,
       emailModerationAlerts: r.email_moderation_alerts,
       emailOrganizationUpdates: r.email_organization_updates,
@@ -68,10 +84,18 @@ export const meService = {
     };
   },
   async patchNotificationPreferences(userId, body) {
-    if (body.security === false || body.account === false) throw new AppError('VALIDATION_ERROR', [{ field: 'security', issue: 'cannot_disable_critical_notifications' }]);
+    const email = body.email && typeof body.email === 'object' ? body.email : body;
+    if (email.security === false || body.security === false || body.account === false) {
+      throw new AppError('VALIDATION_ERROR', [{ field: 'email.security', issue: 'cannot_disable_critical_notifications' }]);
+    }
+    const updates = {
+      emailSubmissionUpdates: email.submissionUpdates ?? email.emailSubmissionUpdates ?? body.emailSubmissionUpdates,
+      emailModerationAlerts: email.moderationAlerts ?? email.emailModerationAlerts ?? body.emailModerationAlerts,
+      emailOrganizationUpdates: email.organizationUpdates ?? email.emailOrganizationUpdates ?? body.emailOrganizationUpdates,
+    };
     const fields = []; const values = [userId]; let i = 2;
     for (const [k, col] of [['emailSubmissionUpdates','email_submission_updates'],['emailModerationAlerts','email_moderation_alerts'],['emailOrganizationUpdates','email_organization_updates']]) {
-      if (body[k] !== undefined) { fields.push(`${col}=$${i++}`); values.push(body[k]); }
+      if (updates[k] !== undefined) { fields.push(`${col}=$${i++}`); values.push(updates[k]); }
     }
     if (fields.length) {
       await pool.query(`INSERT INTO notification_preferences (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, [userId]);

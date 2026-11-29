@@ -18,5 +18,42 @@ export {
   getSubmission,
   getSubmissionHistory,
   getSubmissionDecisions,
+  createSubmission,
   submitCorrection,
+  decideSubmission,
+  publishSubmission,
+  suspendSubmission,
+  restoreSubmission,
+  archiveSubmission,
+  listSubmissionAssignments,
+  createSubmissionAssignment,
+  deleteSubmissionAssignment,
+  listSubmissionRecommendations,
+  generateSubmissionRecommendations,
 } from './submissions.js';
+export { createUploadIntent, completeUpload, getFile, deleteFile, getFileDownloadUrl } from './files.js';
+export { listModerationQueue, getModerationWorkload, listEligibleModerators, listAvailability } from './moderation.js';
+export { createReport, listReports, getReport, updateReport } from './reports.js';
+export { createReexamination, listReexaminations, getReexamination, decideReexamination } from './reexaminations.js';
+export {
+  getVerificationCase,
+  listVerificationEvidence,
+  addVerificationEvidence,
+  submitVerificationCase,
+  requestVerificationInfo,
+  decideVerificationCase,
+} from './verification.js';
+export {
+  listAdminUsers,
+  getAdminUser,
+  suspendAdminUser,
+  unsuspendAdminUser,
+  grantUserRole,
+  revokeUserRole,
+  listAuditLogs,
+  getOutboxHealth,
+  retryOutboxEvent,
+  runRetentionJob,
+  triggerSearchReindex,
+  getBackupStatus,
+} from './admin.js';

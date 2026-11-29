@@ -6,6 +6,7 @@ export function authErrorMessage(t, error, fallback = 'auth.errors.generic') {
     EMAIL_TAKEN: 'auth.errors.emailTaken',
     TOKEN_INVALID: 'auth.errors.tokenInvalid',
     TOKEN_EXPIRED: 'auth.errors.tokenExpired',
+    TOO_MANY_ATTEMPTS: 'auth.errors.rateLimited',
     CSRF_INVALID: 'auth.errors.csrfInvalid',
     RATE_LIMITED: 'auth.errors.rateLimited',
     VALIDATION_ERROR: 'auth.errors.validation',

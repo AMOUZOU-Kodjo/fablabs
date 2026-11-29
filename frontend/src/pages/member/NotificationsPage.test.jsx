@@ -42,6 +42,6 @@ describe('NotificationsPage', () => {
     await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
     const [input, init] = fetchMock.mock.calls[1];
     expect(new URL(input).pathname).toBe('/api/v1/notifications/notification-1/read');
-    expect(init.method).toBe('POST');
+    expect(init.method).toBe('PATCH');
   });
 });

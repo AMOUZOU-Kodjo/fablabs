@@ -13,10 +13,11 @@ import { forgotPasswordSchema, validationErrors, verifyEmailSchema } from './aut
 export function VerifyEmailPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const codeFromUrl = searchParams.get('code') || searchParams.get('token') || '';
+  const tokenFromUrl = searchParams.get('token') || '';
+  const codeFromUrl = searchParams.get('code') || '';
   const emailFromUrl = searchParams.get('email') || '';
   const [mode, setMode] = useState('verify');
-  const [values, setValues] = useState({ code: codeFromUrl, email: emailFromUrl });
+  const [values, setValues] = useState({ code: codeFromUrl, email: emailFromUrl, token: tokenFromUrl });
   const [errors, setErrors] = useState({});
   const [verified, setVerified] = useState(false);
   const [resent, setResent] = useState(false);
@@ -36,7 +37,7 @@ export function VerifyEmailPage() {
   } = useMutation({
     mutationFn: resendVerification,
     onSuccess: (data) => {
-      setDevToken(data.devToken || '');
+      setDevToken(data.devToken || data.devVerificationToken || '');
       setResent(true);
     },
   });
@@ -44,10 +45,17 @@ export function VerifyEmailPage() {
   useDocumentMeta(t('auth.verifyEmail.title'), t('auth.verifyEmail.description'));
 
   useEffect(() => {
-    if (mode !== 'verify' || !codeFromUrl || !emailFromUrl || started.current) return;
-    started.current = true;
-    verify({ email: emailFromUrl, code: codeFromUrl });
-  }, [mode, codeFromUrl, emailFromUrl, verify]);
+    if (mode !== 'verify' || started.current) return;
+    if (tokenFromUrl) {
+      started.current = true;
+      verify({ token: tokenFromUrl });
+      return;
+    }
+    if (codeFromUrl && emailFromUrl) {
+      started.current = true;
+      verify({ email: emailFromUrl, code: codeFromUrl });
+    }
+  }, [mode, tokenFromUrl, codeFromUrl, emailFromUrl, verify]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -104,13 +112,17 @@ export function VerifyEmailPage() {
             </Alert>
           )}
           <form onSubmit={handleVerifySubmit} noValidate aria-busy={verifying}>
-            <Field label={t('auth.verifyEmail.token')} htmlFor="code" error={errors.code}>
+            <Field label={t('auth.verifyEmail.token')} htmlFor="token" error={errors.token || errors.code}>
               <Input
-                id="code"
-                name="code"
-                value={values.code}
-                onChange={handleChange}
-                invalid={Boolean(errors.code)}
+                id="token"
+                name="token"
+                value={values.token || values.code}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setValues((current) => ({ ...current, token: value, code: /^\d{6}$/.test(value.trim()) ? value.trim() : current.code }));
+                  setErrors((current) => ({ ...current, token: undefined, code: undefined }));
+                }}
+                invalid={Boolean(errors.token || errors.code)}
               />
             </Field>
             <Field label={t('auth.verifyEmail.email')} htmlFor="email" error={errors.email}>
@@ -150,7 +162,7 @@ export function VerifyEmailPage() {
               {devToken && (
                 <Link
                   className="mt-2 block underline"
-                  to={`${ROUTES.verifyEmail}?code=${devToken}&email=${encodeURIComponent(values.email)}`}
+                  to={`${ROUTES.verifyEmail}?token=${encodeURIComponent(devToken)}${values.email ? `&email=${encodeURIComponent(values.email)}` : ''}`}
                 >
                   {t('auth.verifyEmail.devResend')}
                 </Link>

@@ -32,7 +32,9 @@ export const authController = {
   },
 
   async verifyEmail(req, res) {
-    const data = await authService.verifyEmail(req.body, reqMeta(req));
+    const body = { ...req.body };
+    if (!body.code && body.token && /^\d{6}$/.test(body.token)) body.code = body.token;
+    const data = await authService.verifyEmail(body, reqMeta(req));
     return ok(res, data, withRequestMeta(req));
   },
 

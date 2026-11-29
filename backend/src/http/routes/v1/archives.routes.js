@@ -27,8 +27,24 @@ const listQuery = z.object({
 
 r.get('/', writableQuery, validate({ query: listQuery }), asyncHandler(archivesController.list));
 r.get('/:id', writableQuery, validate({ ...id, query: z.object({ lang: z.enum(['fr','en']).optional() }).strict() }), asyncHandler(archivesController.getById));
-r.post('/', requireAuth, requireVerifiedEmail, validate({ body: z.object({ itemType: z.string().min(1), organizationId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).optional().nullable(), locationId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).optional().nullable(), sensitivity: z.string().optional(), visibility: z.string().optional(), translations: z.array(translationSchema).min(1) }).strict() }), asyncHandler(archivesController.createDraft));
-r.patch('/:id', requireAuth, requireVerifiedEmail, validate({ ...id, body: z.record(z.any()) }), asyncHandler(archivesController.updateDraft));
+const createDraftSchema = z.object({
+  itemType: z.string().min(1),
+  organizationId: z.string().uuid().optional().nullable(),
+  locationId: z.string().uuid().optional().nullable(),
+  sensitivity: z.enum(['public','internal','restricted','confidential']).optional(),
+  visibility: z.enum(['public','authenticated','organization','explicit_permissions']).optional(),
+  translations: z.array(translationSchema).min(1),
+  fileIds: z.array(z.string().uuid()).optional(),
+  licenseCode: z.string().max(64).optional().nullable(),
+  attributionText: z.string().max(2000).optional().nullable(),
+  reuseAllowed: z.boolean().optional(),
+  validFrom: z.string().datetime().optional().nullable(),
+  validTo: z.string().datetime().optional().nullable(),
+}).strict();
+const updateDraftSchema = createDraftSchema.partial().strict();
+
+r.post('/', requireAuth, requireVerifiedEmail, validate({ body: createDraftSchema }), asyncHandler(archivesController.createDraft));
+r.patch('/:id', requireAuth, requireVerifiedEmail, validate({ ...id, body: updateDraftSchema }), asyncHandler(archivesController.updateDraft));
 r.post('/:id/translations', requireAuth, requireVerifiedEmail, validate({ ...id, body: translationSchema }), asyncHandler(archivesController.addTranslation));
 r.patch('/:id/translations/:lang', requireAuth, requireVerifiedEmail, validate({ ...idLang, body: translationSchema.partial().strict() }), asyncHandler(archivesController.updateTranslation));
 r.delete('/:id/translations/:lang', requireAuth, requireVerifiedEmail, validate(idLang), asyncHandler(archivesController.deleteTranslation));

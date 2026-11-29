@@ -10,6 +10,8 @@ import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { usePermission } from '../../hooks/usePermission.js';
 import { formatDateTime } from '../../utils/date.js';
 
+const STATUS_TONES = { active: 'success', suspended: 'danger', pending_verification: 'warning', deleted: 'neutral' };
+
 function StatCard({ label, value, hint }) {
   return (
     <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
@@ -18,6 +20,10 @@ function StatCard({ label, value, hint }) {
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );
+}
+
+function humanizeAuditCode(code = '') {
+  return String(code).replace(/[._:]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 export function AdminPage() {
@@ -69,21 +75,24 @@ export function AdminPage() {
           {(items) => (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="text-left text-slate-500"><tr><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">{t('profile.displayName')}</th><th className="py-2 pr-3">Statut</th><th className="py-2 pr-3">{t('admin.role')}</th><th className="py-2"></th></tr></thead>
+                <thead className="text-left text-slate-500"><tr><th className="py-2 pr-3">{t('auth.login.email')}</th><th className="py-2 pr-3">{t('profile.displayName')}</th><th className="py-2 pr-3">Statut</th><th className="py-2 pr-3">{t('admin.roleLabel')}</th><th className="py-2"></th></tr></thead>
                 <tbody className="divide-y">
-                  {(Array.isArray(items) ? items : []).map((u) => (
-                    <tr key={u.id}>
-                      <td className="py-2 pr-3">{u.email}</td>
-                      <td className="py-2 pr-3">{u.displayName || '-'}</td>
-                      <td className="py-2 pr-3"><Badge tone={u.status === 'suspended' ? 'danger' : u.status === 'active' ? 'success' : 'neutral'}>{u.status}</Badge></td>
-                      <td className="py-2 pr-3 text-slate-600">{(u.roles || []).map((r) => r.code).filter(Boolean).join(', ') || t('admin.noRole')}</td>
-                      <td className="space-x-2 py-2 text-right whitespace-nowrap">
-                        <Button variant="secondary" size="sm" onClick={() => setSelectedUser(u.id)}>{t('admin.select')}</Button>
-                        {canSuspend && u.status !== 'suspended' && <Button variant="danger" size="sm" onClick={() => suspend.mutate(u.id)}>{t('admin.suspend')}</Button>}
-                        {canSuspend && u.status === 'suspended' && <Button variant="secondary" size="sm" onClick={() => unsuspend.mutate(u.id)}>{t('admin.unsuspend')}</Button>}
-                      </td>
-                    </tr>
-                  ))}
+                  {(Array.isArray(items) ? items : []).map((u) => {
+                    const roles = (u.roles || []).map((r) => t(`admin.role.${r.code}`, { defaultValue: r.code })).filter(Boolean);
+                    return (
+                      <tr key={u.id}>
+                        <td className="py-2 pr-3">{u.email}</td>
+                        <td className="py-2 pr-3">{u.displayName || '-'}</td>
+                        <td className="py-2 pr-3"><Badge tone={STATUS_TONES[u.status] || 'neutral'}>{t(`admin.status.${u.status}`, { defaultValue: u.status })}</Badge></td>
+                        <td className="py-2 pr-3 text-slate-600">{roles.join(', ') || t('admin.noRole')}</td>
+                        <td className="space-x-2 py-2 text-right whitespace-nowrap">
+                          <Button variant="secondary" size="sm" onClick={() => setSelectedUser(u.id)}>{t('admin.select')}</Button>
+                          {canSuspend && u.status !== 'suspended' && <Button variant="danger" size="sm" onClick={() => suspend.mutate(u.id)}>{t('admin.suspend')}</Button>}
+                          {canSuspend && u.status === 'suspended' && <Button variant="secondary" size="sm" onClick={() => unsuspend.mutate(u.id)}>{t('admin.unsuspend')}</Button>}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -120,9 +129,9 @@ export function AdminPage() {
                   const failed = Number(health.failed || 0);
                   return (
                     <div className="grid gap-2 sm:grid-cols-3">
-                      <StatCard label="Traitées" value={processed} />
-                      <StatCard label="En attente" value={pending} hint={pending ? t('admin.outboxPending', { count: pending }) : t('admin.outboxNonePending')} />
-                      <StatCard label="Échecs" value={failed} />
+                      <StatCard label={t('admin.processed')} value={processed} />
+                      <StatCard label={t('admin.pending')} value={pending} hint={pending ? t('admin.outboxPending', { count: pending }) : t('admin.outboxNonePending')} />
+                      <StatCard label={t('admin.failed')} value={failed} />
                       {data?.oldestPendingAt ? <p className="text-xs text-slate-500 sm:col-span-3">{t('admin.outboxOldest', { date: formatDateTime(data.oldestPendingAt) })}</p> : null}
                     </div>
                   );
@@ -149,18 +158,25 @@ export function AdminPage() {
 
           <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
             <div>
-              <h2 className="font-semibold">{t('admin.audit')}</h2>
+              <h2 className="font-semibold">{t('admin.auditTitle')}</h2>
               <p className="text-sm text-slate-500">{t('admin.auditHelp')}</p>
             </div>
             <QueryState query={audits} emptyText={t('common.empty')}>
               {(items) => (
                 <ul className="space-y-2 text-sm">
-                  {(Array.isArray(items) ? items : []).slice(0, 15).map((a) => (
-                    <li key={a.id} className="border-b border-slate-100 pb-2">
-                      <p className="font-medium text-slate-800">{a.action}</p>
-                      <p className="text-xs text-slate-500">{a.entityType || a.entity_type}{a.createdAt || a.created_at ? ` · ${formatDateTime(a.createdAt || a.created_at)}` : ''}</p>
-                    </li>
-                  ))}
+                  {(Array.isArray(items) ? items : []).slice(0, 15).map((a) => {
+                    const action = a.action || '';
+                    const entity = a.entityType || a.entity_type || '';
+                    const actionLabel = t(`admin.auditAction.${action}`, { defaultValue: humanizeAuditCode(action) });
+                    const entityLabel = t(`admin.auditEntity.${entity}`, { defaultValue: humanizeAuditCode(entity) });
+                    const when = a.createdAt || a.created_at;
+                    return (
+                      <li key={a.id} className="border-b border-slate-100 pb-2">
+                        <p className="font-medium text-slate-800">{actionLabel}</p>
+                        <p className="text-xs text-slate-500">{entityLabel}{when ? ` · ${formatDateTime(when)}` : ''}</p>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </QueryState>
@@ -182,7 +198,7 @@ export function AdminPage() {
                     <li key={r.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
                       <div>
                         <p className="font-medium text-slate-800">{r.reasonCode || r.reason_code}</p>
-                        <p className="text-xs text-slate-500">Risque: {r.riskLevel || r.risk_level}</p>
+                        <p className="text-xs text-slate-500">Niveau de risque : {t(`admin.risk.${r.riskLevel || r.risk_level}`, { defaultValue: r.riskLevel || r.risk_level })}</p>
                       </div>
                       <Button variant="secondary" size="sm" onClick={() => resolveReport.mutate(r.id)}>{t('admin.resolve')}</Button>
                     </li>
@@ -204,7 +220,7 @@ export function AdminPage() {
                     <li key={r.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
                       <div>
                         <p className="font-medium text-slate-800">{r.archiveItemId || r.archive_item_id}</p>
-                        <p className="text-xs text-slate-500">Statut: {r.status}</p>
+                        <p className="text-xs text-slate-500">Statut : {t(`admin.reexamStatus.${r.status}`, { defaultValue: r.status })}</p>
                       </div>
                       <Button variant="secondary" size="sm" onClick={() => decideReexam.mutate(r.id)}>{t('admin.accept')}</Button>
                     </li>

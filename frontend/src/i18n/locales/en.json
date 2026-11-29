@@ -95,7 +95,29 @@
     "searchPlaceholder": "Search public archives",
     "exploreArchives": "Explore archives",
     "exploreOrganizations": "Discover organizations",
-    "viewMap": "View the map"
+    "viewMap": "View the map",
+    "heroBadge": "National FabLab archive platform",
+    "heroTitle": "Preserve, share, and showcase FabLab innovation in Togo",
+    "heroSubtitle": "Explore projects, documents, equipment, and events produced by FabLabs and partner organizations.",
+    "ctaPrimary": "Browse archives",
+    "ctaSecondary": "View organizations",
+    "featuresTitle": "What you'll find",
+    "features": [
+      {
+        "title": "Verified archives",
+        "desc": "Published content with editorial status, rights, and traceability."
+      },
+      {
+        "title": "FabLab mapping",
+        "desc": "Locate organizations, equipment, and innovation territories."
+      },
+      {
+        "title": "Collaboration & moderation",
+        "desc": "Contribute, submit corrections, and follow the publishing workflow."
+      }
+    ],
+    "galleryTitle": "Innovation in action",
+    "gallerySubtitle": "Spaces for making, prototyping, and collaborative learning."
   },
   "archives": {
     "title": "Public archives",

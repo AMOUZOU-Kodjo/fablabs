@@ -95,7 +95,29 @@
     "searchPlaceholder": "Rechercher dans les archives publiques",
     "exploreArchives": "Explorer les archives",
     "exploreOrganizations": "Découvrir les structures",
-    "viewMap": "Voir la carte"
+    "viewMap": "Voir la carte",
+    "heroBadge": "Plateforme nationale des archives FabLab",
+    "heroTitle": "Préserver, partager et valoriser l’innovation des FabLabs au Togo",
+    "heroSubtitle": "Explorez les projets, documents, équipements et événements produits par les FabLabs et structures partenaires.",
+    "ctaPrimary": "Explorer les archives",
+    "ctaSecondary": "Voir les structures",
+    "featuresTitle": "Ce que vous trouverez",
+    "features": [
+      {
+        "title": "Archives vérifiées",
+        "desc": "Des contenus publiés avec statut éditorial, droits et traçabilité."
+      },
+      {
+        "title": "Cartographie des FabLabs",
+        "desc": "Repérez les structures, équipements et territoires d’innovation."
+      },
+      {
+        "title": "Collaboration & modération",
+        "desc": "Contribuez, soumettez des corrections et suivez le workflow de publication."
+      }
+    ],
+    "galleryTitle": "L’innovation en action",
+    "gallerySubtitle": "Des espaces de fabrication, de prototypage et d’apprentissage collaboratif."
   },
   "archives": {
     "title": "Archives publiques",

@@ -147,8 +147,19 @@ r.post('/users/:id/roles', authorize('system.role.grant'), validate({
   }).strict(),
 }), asyncHandler(async (req, res) => {
   const { roleCode, scopeType = 'global', scopeId = null, reason = null } = req.body;
-  const role = await pool.query(`SELECT id FROM roles WHERE code=$1`, [roleCode]);
+  const role = await pool.query(`SELECT id,code FROM roles WHERE code=$1`, [roleCode]);
   if (!role.rows[0]) throw new AppError('NOT_FOUND');
+  const target = await pool.query(`SELECT id FROM users WHERE id=$1`, [req.params.id]);
+  if (!target.rows[0]) throw new AppError('NOT_FOUND');
+  const existing = await pool.query(
+    `SELECT id FROM user_roles
+     WHERE user_id=$1 AND role_id=$2
+       AND COALESCE(scope_type,'')=COALESCE($3,'')
+       AND COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid)=COALESCE($4,'00000000-0000-0000-0000-000000000000'::uuid)
+       AND (valid_to IS NULL OR valid_to > now())`,
+    [req.params.id, role.rows[0].id, scopeType, scopeId],
+  );
+  if (existing.rowCount) throw new AppError('CONFLICT', null, 'Ce rôle est déjà attribué à cet utilisateur.');
   const { rows } = await pool.query(
     `INSERT INTO user_roles (user_id,role_id,scope_type,scope_id,granted_by,reason)
      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,

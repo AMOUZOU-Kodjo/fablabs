@@ -173,20 +173,40 @@ r.post('/users/:id/suspend', authorize('user.suspend'), validate({
   params: uuidParam,
   body: z.object({ reason: z.string().optional() }).strict(),
 }), asyncHandler(async (req, res) => {
-  const { rows } = await pool.query(`UPDATE users SET status='suspended', updated_at=now() WHERE id=$1 RETURNING id,email,display_name,status`, [req.params.id]);
-  if (!rows[0]) throw new AppError('NOT_FOUND');
+  const { rows } = await pool.query(
+    `UPDATE users u SET status='suspended', updated_at=now()
+     FROM profiles p
+     WHERE u.id=$1 AND p.user_id=u.id
+     RETURNING u.id,u.email,p.display_name,u.status,u.created_at`,
+    [req.params.id],
+  );
+  const row = rows[0] || (await pool.query(
+    `UPDATE users SET status='suspended', updated_at=now() WHERE id=$1
+     RETURNING id,email,NULL::text AS display_name,status,created_at`, [req.params.id]
+  )).rows[0];
+  if (!row) throw new AppError('NOT_FOUND');
   await audit({ actorId: req.user.id, action: 'user.suspend', entityType: 'user', entityId: req.params.id, requestId: req.requestId, details: { reason: req.body.reason || null } });
-  return ok(res, adminUserDto(rows[0]), withRequestMeta(req));
+  return ok(res, adminUserDto(row), withRequestMeta(req));
 }));
 
 r.post('/users/:id/unsuspend', authorize('user.suspend'), validate({
   params: uuidParam,
   body: z.object({ reason: z.string().optional() }).strict().optional(),
 }), asyncHandler(async (req, res) => {
-  const { rows } = await pool.query(`UPDATE users SET status='active', updated_at=now() WHERE id=$1 RETURNING id,email,display_name,status`, [req.params.id]);
-  if (!rows[0]) throw new AppError('NOT_FOUND');
+  const { rows } = await pool.query(
+    `UPDATE users u SET status='active', updated_at=now()
+     FROM profiles p
+     WHERE u.id=$1 AND p.user_id=u.id
+     RETURNING u.id,u.email,p.display_name,u.status,u.created_at`,
+    [req.params.id],
+  );
+  const row = rows[0] || (await pool.query(
+    `UPDATE users SET status='active', updated_at=now() WHERE id=$1
+     RETURNING id,email,NULL::text AS display_name,status,created_at`, [req.params.id]
+  )).rows[0];
+  if (!row) throw new AppError('NOT_FOUND');
   await audit({ actorId: req.user.id, action: 'user.unsuspend', entityType: 'user', entityId: req.params.id, requestId: req.requestId });
-  return ok(res, adminUserDto(rows[0]), withRequestMeta(req));
+  return ok(res, adminUserDto(row), withRequestMeta(req));
 }));
 
 export default r;

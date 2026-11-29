@@ -456,7 +456,7 @@
   },
   "admin": {
     "title": "Administration",
-    "description": "Utilisateurs, rôles, audit et opérations système.",
+    "description": "Gérez les utilisateurs, les signalements et les opérations de la plateforme.",
     "users": "Utilisateurs",
     "select": "Sélectionner",
     "suspend": "Suspendre",
@@ -472,7 +472,23 @@
     "reports": "Signalements ouverts",
     "reexaminations": "Réexamens ouverts",
     "resolve": "Traiter",
-    "accept": "Accepter"
+    "accept": "Accepter",
+    "usersHelp": "Recherchez un compte, suspendez-le ou attribuez un rôle.",
+    "systemHelp": "Actions techniques de maintenance. À utiliser avec précaution.",
+    "outboxTitle": "Tâches en arrière-plan",
+    "outboxProcessed": "{{count}} traitée(s)",
+    "outboxPending": "{{count}} en attente",
+    "outboxNonePending": "Aucune tâche en attente",
+    "outboxOldest": "Plus ancienne en attente : {{date}}",
+    "backupTitle": "Sauvegardes",
+    "backupUnknown": "État de sauvegarde non disponible pour le moment.",
+    "backupLast": "Dernière sauvegarde : {{date}}",
+    "backupChecked": "Vérifié le : {{date}}",
+    "auditHelp": "Historique récent des actions importantes.",
+    "reportsHelp": "Signalements de contenu à examiner.",
+    "reexaminationsHelp": "Demandes de réexamen à traiter.",
+    "noRole": "Aucun rôle",
+    "role": "Rôle"
   },
   "footer": {
     "tagline": "Plateforme nationale pour préserver, partager et valoriser les archives des FabLabs au Togo.",

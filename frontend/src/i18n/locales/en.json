@@ -456,7 +456,7 @@
   },
   "admin": {
     "title": "Administration",
-    "description": "Users, roles, audit, and system operations.",
+    "description": "Manage users, reports, and platform operations.",
     "users": "Users",
     "select": "Select",
     "suspend": "Suspend",
@@ -472,7 +472,23 @@
     "reports": "Open reports",
     "reexaminations": "Open reexaminations",
     "resolve": "Resolve",
-    "accept": "Accept"
+    "accept": "Accept",
+    "usersHelp": "Search accounts, suspend users, or assign roles.",
+    "systemHelp": "Technical maintenance actions. Use with care.",
+    "outboxTitle": "Background tasks",
+    "outboxProcessed": "{{count}} processed",
+    "outboxPending": "{{count}} pending",
+    "outboxNonePending": "No pending tasks",
+    "outboxOldest": "Oldest pending: {{date}}",
+    "backupTitle": "Backups",
+    "backupUnknown": "Backup status not available right now.",
+    "backupLast": "Last backup: {{date}}",
+    "backupChecked": "Checked: {{date}}",
+    "auditHelp": "Recent history of important actions.",
+    "reportsHelp": "Content reports to review.",
+    "reexaminationsHelp": "Reexamination requests to process.",
+    "noRole": "No role",
+    "role": "Role"
   },
   "footer": {
     "tagline": "National platform to preserve, share, and showcase FabLab archives in Togo.",

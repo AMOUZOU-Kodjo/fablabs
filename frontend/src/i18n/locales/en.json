@@ -470,5 +470,22 @@
     "reexaminations": "Open reexaminations",
     "resolve": "Resolve",
     "accept": "Accept"
+  },
+  "footer": {
+    "tagline": "National platform to preserve, share, and showcase FabLab archives in Togo.",
+    "explore": "Explore",
+    "platform": "Platform",
+    "contact": "Contact",
+    "archives": "Archives",
+    "organizations": "Organizations",
+    "search": "Search",
+    "map": "Map",
+    "about": "About",
+    "contribute": "Contribute",
+    "login": "Sign in",
+    "legal": "Legal notice",
+    "email": "Contact",
+    "address": "Lomé, Togo",
+    "rights": "All rights reserved."
   }
 }

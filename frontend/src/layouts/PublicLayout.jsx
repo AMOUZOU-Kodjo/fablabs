@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Menu, X } from 'lucide-react';
+import { Mail, MapPin, Menu, X } from 'lucide-react';
 import { Button } from '../components/common/Button.jsx';
 import { Input } from '../components/common/Input.jsx';
 import { LanguageSwitcher } from '../components/LanguageSwitcher.jsx';
@@ -15,6 +15,7 @@ export function PublicLayout() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const year = new Date().getFullYear();
 
   function handleSearch(event) {
     event.preventDefault();
@@ -28,6 +29,7 @@ export function PublicLayout() {
   }
 
   const navLinkClass = 'rounded-md px-2 py-1.5 hover:bg-slate-100';
+  const footerLinkClass = 'text-slate-300 hover:text-white transition';
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -97,11 +99,64 @@ export function PublicLayout() {
           )}
         </div>
       </header>
+
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
         <Outlet />
       </main>
-      <footer className="border-t border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
-        {APP_NAME}
+
+      <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sm:col-span-2 lg:col-span-1">
+              <Link to={ROUTES.home} className="text-lg font-semibold text-white">{APP_NAME}</Link>
+              <p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">{t('footer.tagline')}</p>
+              <div className="mt-4 flex items-center gap-3">
+                <a href="mailto:contact@fablabs.tg" className="inline-flex rounded-md p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label={t('footer.email')}>
+                  <Mail size={18} />
+                </a>
+                <a href="https://github.com/AMOUZOU-Kodjo/fablabs" target="_blank" rel="noreferrer" className="inline-flex rounded-md p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label="GitHub">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.84 2.82 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.31-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.12-.31-.54-1.55.12-3.22 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.02 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.67.24 2.91.12 3.22.77.84 1.24 1.92 1.24 3.23 0 4.62-2.81 5.64-5.49 5.94.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0 0 12 .5Z"/></svg>
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-white">{t('footer.explore')}</h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li><Link className={footerLinkClass} to={ROUTES.archives}>{t('footer.archives')}</Link></li>
+                <li><Link className={footerLinkClass} to={ROUTES.organizations}>{t('footer.organizations')}</Link></li>
+                <li><Link className={footerLinkClass} to={ROUTES.search}>{t('footer.search')}</Link></li>
+                <li><Link className={footerLinkClass} to={ROUTES.map}>{t('footer.map')}</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-white">{t('footer.platform')}</h2>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li><Link className={footerLinkClass} to={ROUTES.submit}>{t('footer.contribute')}</Link></li>
+                <li><Link className={footerLinkClass} to={ROUTES.login}>{t('footer.login')}</Link></li>
+                <li><Link className={footerLinkClass} to={ROUTES.events}>{t('nav.events')}</Link></li>
+                <li><Link className={footerLinkClass} to={ROUTES.equipment}>{t('nav.equipment')}</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-white">{t('footer.contact')}</h2>
+              <ul className="mt-3 space-y-3 text-sm text-slate-400">
+                <li className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0" /><span>{t('footer.address')}</span></li>
+                <li className="flex items-start gap-2"><Mail size={16} className="mt-0.5 shrink-0" /><a className={footerLinkClass} href="mailto:contact@fablabs.tg">contact@fablabs.tg</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-10 flex flex-col gap-3 border-t border-slate-800 pt-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {year} {APP_NAME}. {t('footer.rights')}</p>
+            <div className="flex flex-wrap gap-4">
+              <Link className={footerLinkClass} to={ROUTES.search}>{t('footer.search')}</Link>
+              <Link className={footerLinkClass} to={ROUTES.map}>{t('footer.map')}</Link>
+            </div>
+          </div>
+        </div>
       </footer>
     </div>
   );

@@ -3,7 +3,7 @@
 :root {
   color-scheme: light;
   font-family:
-    Inter,
+    'Quicksand',
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -15,4 +15,5 @@
 body {
   min-width: 320px;
   margin: 0;
+  font-family: inherit;
 }

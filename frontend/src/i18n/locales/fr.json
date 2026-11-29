@@ -470,5 +470,22 @@
     "reexaminations": "Réexamens ouverts",
     "resolve": "Traiter",
     "accept": "Accepter"
+  },
+  "footer": {
+    "tagline": "Plateforme nationale pour préserver, partager et valoriser les archives des FabLabs au Togo.",
+    "explore": "Explorer",
+    "platform": "Plateforme",
+    "contact": "Contact",
+    "archives": "Archives",
+    "organizations": "Structures",
+    "search": "Recherche",
+    "map": "Carte",
+    "about": "À propos",
+    "contribute": "Contribuer",
+    "login": "Connexion",
+    "legal": "Mentions légales",
+    "email": "Contact",
+    "address": "Lomé, Togo",
+    "rights": "Tous droits réservés."
   }
 }

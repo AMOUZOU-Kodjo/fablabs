@@ -8,7 +8,7 @@ function jsonError(status, code, message) {
 
 export async function onRequest(context) {
   const { request, env } = context;
-  const origin = (env.BACKEND_ORIGIN || '').replace(/\/$/, '');
+  const origin = (env.BACKEND_ORIGIN || 'https://fablabs-backend.onrender.com').replace(/\/$/, '');
   if (!origin) {
     return jsonError(503, 'BACKEND_ORIGIN_MISSING', 'Backend origin is not configured');
   }

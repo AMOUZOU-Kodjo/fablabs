@@ -53,7 +53,7 @@ export function SubmitPage() {
     setError('');
     try {
       const sha256 = await readFileAsSha256(file);
-      const intent = await createUploadIntent({ purpose: 'archive_attachment', originalFilename: file.name, mimeType: file.type || 'application/octet-stream', byteSize: file.size });
+      const intent = await createUploadIntent({ purpose: 'archive_document', originalFilename: file.name, mimeType: file.type || 'application/octet-stream', byteSize: file.size });
       const fileId = intent.fileId || intent.data?.fileId;
       const uploadUrl = intent.uploadUrl || intent.data?.uploadUrl;
       const method = intent.method || intent.data?.method || 'PUT';

@@ -9,7 +9,7 @@ const emailField = z
 const passwordField = z.string().min(12, 'auth.validation.passwordMin');
 
 const tokenField = z.string().trim().min(16, 'auth.validation.tokenInvalid');
-const codeField = z.string().trim().regex(/^\\d{6}$/, 'auth.validation.tokenInvalid');
+const codeField = z.string().trim().regex(/^\d{6}$/, 'auth.validation.tokenInvalid');
 
 export const loginSchema = z.object({
   email: emailField,

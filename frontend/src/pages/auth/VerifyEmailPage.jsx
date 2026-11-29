@@ -15,7 +15,7 @@ export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const codeFromUrl = searchParams.get('code') || searchParams.get('token') || '';
   const emailFromUrl = searchParams.get('email') || '';
-  const [mode, setMode] = useState(codeFromUrl ? 'verify' : 'resend');
+  const [mode, setMode] = useState('verify');
   const [values, setValues] = useState({ code: codeFromUrl, email: emailFromUrl });
   const [errors, setErrors] = useState({});
   const [verified, setVerified] = useState(false);

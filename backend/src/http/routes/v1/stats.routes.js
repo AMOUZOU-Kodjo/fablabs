@@ -32,7 +32,7 @@ r.get('/admin', requireAuth, authorize('stats.read:admin'), asyncHandler(async (
     pool.query(`SELECT MAX(publication_date) AS c FROM archive_items WHERE deleted_at IS NULL AND editorial_status='published' AND visibility='public' AND sensitivity='public'`),
     pool.query(`SELECT COUNT(*)::int AS c FROM submissions WHERE closed_at IS NULL`),
     pool.query(`SELECT COUNT(*)::int AS c FROM submissions WHERE closed_at IS NULL AND sla_due_at IS NOT NULL AND sla_due_at < now()`),
-    pool.query(`SELECT COUNT(DISTINCT ur.user_id)::int AS c FROM user_roles ur JOIN roles ro ON ro.id=ur.role_id WHERE ro.code IN ('moderator_specialized','national_team','national_replacement') AND ur.revoked_at IS NULL AND (ur.valid_to IS NULL OR ur.valid_to > now())`),
+    pool.query(`SELECT COUNT(DISTINCT ur.user_id)::int AS c FROM user_roles ur JOIN roles ro ON ro.id=ur.role_id WHERE ro.code IN ('moderator_specialized','national_team','national_replacement') AND (ur.valid_to IS NULL OR ur.valid_to > now())`),
     pool.query(`SELECT COUNT(*)::int AS c FROM content_reports WHERE status IN ('open','triaged')`),
   ]);
   return ok(res, {

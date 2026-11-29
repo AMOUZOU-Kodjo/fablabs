@@ -159,7 +159,7 @@ r.post('/users/:id/roles', authorize('system.role.grant'), validate({
      WHERE user_id=$1 AND role_id=$2
        AND COALESCE(scope_type,'')=COALESCE($3,'')
        AND COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid)=COALESCE($4,'00000000-0000-0000-0000-000000000000'::uuid)
-       AND revoked_at IS NULL AND (valid_to IS NULL OR valid_to > now())`,
+       AND (valid_to IS NULL OR valid_to > now())`,
     [req.params.id, role.rows[0].id, scopeType, scopeId],
   );
   if (existing.rowCount) throw new AppError('CONFLICT', null, 'Ce rôle est déjà attribué à cet utilisateur.');
@@ -177,7 +177,7 @@ r.delete('/users/:id/roles/:userRoleId', authorize('system.role.grant'), validat
   params: z.object({ id: z.string().uuid(), userRoleId: z.string().uuid() }),
   body: z.object({ reason: z.string().optional() }).strict().optional(),
 }), asyncHandler(async (req, res) => {
-  const { rowCount } = await pool.query(`UPDATE user_roles SET revoked_at=now() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL`, [req.params.userRoleId, req.params.id]);
+  const { rowCount } = await pool.query(`UPDATE user_roles SET valid_to=now(), updated_at=now() WHERE id=$1 AND user_id=$2 AND (valid_to IS NULL OR valid_to > now())`, [req.params.userRoleId, req.params.id]);
   if (!rowCount) throw new AppError('NOT_FOUND');
   await audit({ actorId: req.user.id, action: 'role.revoke', entityType: 'user', entityId: req.params.id, requestId: req.requestId, details: { userRoleId: req.params.userRoleId } });
   res.status(204).end();

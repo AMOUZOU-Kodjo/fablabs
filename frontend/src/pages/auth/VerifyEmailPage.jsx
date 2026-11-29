@@ -182,6 +182,14 @@ export function VerifyEmailPage() {
             <Button type="submit" className="w-full" disabled={resending}>
               {resending ? t('auth.verifyEmail.resending') : t('auth.verifyEmail.resend')}
             </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={() => switchMode('verify')}
+            >
+              {t('auth.verifyEmail.submit')}
+            </Button>
           </form>
         </>
       )}

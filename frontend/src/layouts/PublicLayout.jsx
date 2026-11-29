@@ -106,8 +106,8 @@ export function PublicLayout() {
 
       <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="sm:col-span-2 lg:col-span-1">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
+            <div className="col-span-2 lg:col-span-1">
               <Link to={ROUTES.home} className="text-lg font-semibold text-white">{APP_NAME}</Link>
               <p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">{t('footer.tagline')}</p>
               <div className="mt-4 flex items-center gap-3">

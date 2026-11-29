@@ -74,8 +74,8 @@ test('audit logs castent entity_id en varchar', async () => {
   const me = await readFile(new URL('../src/modules/users/me.service.js', import.meta.url), 'utf8');
   for (const action of ['auth.verify_email', 'auth.login', 'auth.reset_password']) {
     const line = auth.split('\n').find((value) => value.includes(`'${action}'`));
-    assert.match(line, /\$1::varchar/);
+    assert.match(line, /\$2::varchar/);
   }
   const line = me.split('\n').find((value) => value.includes("'auth.change_password'"));
-  assert.match(line, /\$1::varchar/);
+  assert.match(line, /\$2::varchar/);
 });

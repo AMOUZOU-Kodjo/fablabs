@@ -84,8 +84,8 @@ export const authService = {
       await authRepository.setEmailVerified(client, user.id);
       await client.query(
         `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent)
-         VALUES ($1,'auth.verify_email','user',$1::varchar,'success',$2,$3,$4)`,
-        [user.id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
+         VALUES ($1::uuid,'auth.verify_email','user',$2::varchar,'success',$3,$4,$5)`,
+        [user.id, user.id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
       );
       return { verified: true };
     });
@@ -130,8 +130,8 @@ export const authService = {
       await authRepository.updateLastLogin(client, user.id);
       await client.query(
         `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent)
-         VALUES ($1,'auth.login','user',$1::varchar,'success',$2,$3,$4)`,
-        [user.id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
+         VALUES ($1::uuid,'auth.login','user',$2::varchar,'success',$3,$4,$5)`,
+        [user.id, user.id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
       );
       const sessionDto = await this.buildSessionDto(client, user.id, csrfToken);
       return { sessionDto, sessionToken, csrfToken, session };
@@ -186,8 +186,8 @@ export const authService = {
       await authRepository.revokeUserSessions(client, consumed.user_id, 'password_change');
       await client.query(
         `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent)
-         VALUES ($1,'auth.reset_password','user',$1::varchar,'success',$2,$3,$4)`,
-        [consumed.user_id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
+         VALUES ($1::uuid,'auth.reset_password','user',$2::varchar,'success',$3,$4,$5)`,
+        [consumed.user_id, consumed.user_id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
       );
       return { message: 'Mot de passe réinitialisé.' };
     });

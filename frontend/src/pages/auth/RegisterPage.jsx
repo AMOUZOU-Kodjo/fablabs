@@ -79,7 +79,7 @@ export function RegisterPage() {
           {devToken && (
             <Link
               className="mt-2 block underline"
-              to={`${ROUTES.verifyEmail}?token=${devToken}&email=${encodeURIComponent(values.email)}`}
+              to={`${ROUTES.verifyEmail}?code=${devToken}&email=${encodeURIComponent(values.email)}`}
             >
               {t('auth.register.devVerification')}
             </Link>

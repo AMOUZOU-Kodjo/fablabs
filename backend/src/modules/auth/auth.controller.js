@@ -27,7 +27,7 @@ export const authController = {
   async register(req, res) {
     const result = await authService.register(req.body, reqMeta(req));
     const data = { user: result.user, emailVerificationSent: result.emailVerificationSent };
-    if (result._devVerificationToken) data.devVerificationToken = result._devVerificationToken;
+    if (result._devToken) data.devVerificationToken = result._devToken;
     return created(res, data, withRequestMeta(req));
   },
 

@@ -68,7 +68,7 @@ export function MapPage() {
   const selected = points.find((point) => point.id === selectedId) || null;
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-6 ">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{t('map.title')}</h1>
         <p className="mt-2 text-slate-600">{t('map.description')}</p>

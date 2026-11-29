@@ -42,14 +42,22 @@ function render({ to, subject, intro, action, footer }, path, token) {
     to,
     subject,
     url,
-    text: `${intro}\n\n${url}\n\n${footer}`,
+    text: `${intro}\\n\\n${url}\\n\\n${footer}`,
     html: `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#0f172a"><h1>${subject}</h1><p>${intro}</p><p><a href="${url}" style="background:#2563eb;color:#fff;padding:10px 16px;text-decoration:none;border-radius:6px;display:inline-block">${action}</a></p><p>${footer}</p><p style="color:#64748b;font-size:12px">${url}</p></body></html>`,
   };
 }
 
-export function buildVerificationEmail({ to, lang, token }) {
+export function buildVerificationEmail({ to, lang, code }) {
   const copy = COPY[lang] || COPY.fr;
-  return render({ to, ...copy.verification }, '/verification-email', token);
+  const subject = copy.verification.subject;
+  const intro = copy.verification.intro;
+  const footer = copy.verification.footer;
+  return {
+    to,
+    subject,
+    text: `${intro}\\n\\nCode: ${code}\\n\\n${footer}`,
+    html: `<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#0f172a"><h1>${subject}</h1><p>${intro}</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p><p>${footer}</p></body></html>`,
+  };
 }
 
 export function buildPasswordResetEmail({ to, lang, token }) {

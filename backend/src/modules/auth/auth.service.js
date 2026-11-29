@@ -3,7 +3,7 @@ import { security } from '../../config/security.js';
 import { withTransaction } from '../../db/transaction.js';
 import { pool } from '../../db/pool.js';
 import { AppError } from '../../shared/errors/app-error.js';
-import { hashPassword, verifyPassword, randomToken, sha256 } from '../../shared/utils/crypto.js';
+import { hashPassword, verifyPassword, randomToken, sha256, randomCode, hmacSha256 } from '../../shared/utils/crypto.js';
 import { authRepository } from './auth.repository.js';
 import { emailService } from '../email/email.service.js';
 
@@ -46,39 +46,46 @@ export const authService = {
       const existing = await authRepository.findUserByEmail(client, email);
       if (existing) throw new AppError('EMAIL_TAKEN');
       const passwordHash = await hashPassword(password);
-      const user = await authRepository.createUser(client, { email, passwordHash, preferredLang: lang, displayName });
-      const token = randomToken(32);
+       const user = await authRepository.createUser(client, { email, passwordHash, preferredLang: lang, displayName });
+      const code = randomCode(6);
+      const codeHash = hmacSha256(code, env.SESSION_COOKIE_SECRET);
       await authRepository.insertAuthToken(client, {
         userId: user.id,
         purpose: 'email_verification',
-        tokenHash: sha256(token),
+        tokenHash: codeHash,
         expiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         requestedIp: reqMeta.ip,
       });
-      await emailService.queueVerificationEmail(client, user, token);
+      await emailService.queueVerificationEmail(client, user, code);
       await client.query(
         `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent)
          VALUES ($1,'auth.register','user',$2,'success',$3,$4,$5)`,
         [user.id, user.id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
       );
-      return { user: userDto(user), emailVerificationSent: true, _devVerificationToken: env.NODE_ENV === 'development' ? token : undefined };
+      return { user: userDto(user), emailVerificationSent: true, _devToken: env.NODE_ENV === 'development' ? code : undefined };
     });
   },
 
-  async verifyEmail({ token }, reqMeta) {
+  async verifyEmail({ email, code }, reqMeta) {
+    const MAX_ATTEMPTS = 5;
     return withTransaction(async (client) => {
-      const consumed = await authRepository.consumeAuthToken(client, { purpose: 'email_verification', tokenHash: sha256(token) });
-      if (!consumed) {
-        // distinguish expired/invalid best effort
-        const { rows } = await client.query(`SELECT expires_at, consumed_at FROM auth_tokens WHERE token_hash=$1 AND purpose='email_verification'`, [sha256(token)]);
-        if (rows[0] && new Date(rows[0].expires_at) < new Date()) throw new AppError('TOKEN_EXPIRED');
+      const user = await authRepository.findUserByEmail(client, email);
+      if (!user) throw new AppError('TOKEN_INVALID');
+      const token = await authRepository.findPendingVerificationToken(client, user.id);
+      if (!token) throw new AppError('TOKEN_INVALID');
+      if (token.attempts >= MAX_ATTEMPTS) throw new AppError('TOO_MANY_ATTEMPTS');
+      if (new Date(token.expires_at) < new Date()) throw new AppError('TOKEN_EXPIRED');
+      const codeHash = hmacSha256(code, env.SESSION_COOKIE_SECRET);
+      if (codeHash !== token.token_hash) {
+        await authRepository.incrementTokenAttempts(client, token.id);
         throw new AppError('TOKEN_INVALID');
       }
-      await authRepository.setEmailVerified(client, consumed.user_id);
+      await authRepository.consumeAuthToken(client, { purpose: 'email_verification', tokenHash: codeHash });
+      await authRepository.setEmailVerified(client, user.id);
       await client.query(
         `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, result, request_id, ip, user_agent)
          VALUES ($1,'auth.verify_email','user',$1::varchar,'success',$2,$3,$4)`,
-        [consumed.user_id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
+        [user.id, reqMeta.requestId, reqMeta.ip, reqMeta.userAgent]
       );
       return { verified: true };
     });
@@ -88,15 +95,16 @@ export const authService = {
     return withTransaction(async (client) => {
       const user = await authRepository.findUserByEmail(client, email);
       let devToken;
-      if (user && !user.email_verified_at) {
-        const token = randomToken(32);
-        await authRepository.insertAuthToken(client, {
-          userId: user.id, purpose: 'email_verification', tokenHash: sha256(token),
-          expiresAt: new Date(Date.now() + 48 * 3600 * 1000), requestedIp: reqMeta.ip,
-        });
-        await emailService.queueVerificationEmail(client, user, token);
-        if (env.NODE_ENV === 'development') devToken = token;
-      }
+       if (user && !user.email_verified_at) {
+         const code = randomCode(6);
+         const codeHash = hmacSha256(code, env.SESSION_COOKIE_SECRET);
+         await authRepository.insertAuthToken(client, {
+           userId: user.id, purpose: 'email_verification', tokenHash: codeHash,
+           expiresAt: new Date(Date.now() + 48 * 3600 * 1000), requestedIp: reqMeta.ip,
+         });
+         await emailService.queueVerificationEmail(client, user, code);
+         if (env.NODE_ENV === 'development') devToken = code;
+       }
       return {
         message: 'Si un compte correspond, un e-mail de vérification a été envoyé.',
         _devToken: devToken,

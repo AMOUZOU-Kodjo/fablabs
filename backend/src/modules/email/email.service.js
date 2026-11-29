@@ -7,11 +7,11 @@ async function enqueue(client, eventType, userId, payload) {
 }
 
 export const emailService = {
-  queueVerificationEmail(client, user, token) {
+  queueVerificationEmail(client, user, code) {
     return enqueue(client, 'email.verification', user.id, {
       to: user.email,
       lang: user.preferred_lang || 'fr',
-      token,
+      code,
     });
   },
 

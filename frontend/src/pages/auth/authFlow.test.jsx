@@ -99,17 +99,18 @@ describe('auth pages', () => {
     });
   });
 
-  it('verifies an email token from the URL', async () => {
-    const token = '1234567890123456';
+  it('verifies an email code from the URL', async () => {
+    const code = '123456';
+    const email = 'user@example.com';
     const fetchMock = vi
       .fn()
       .mockResolvedValue(jsonResponse({ data: { verified: true }, meta: {} }));
     vi.stubGlobal('fetch', fetchMock);
 
-    renderWithProviders(<VerifyEmailPage />, { route: `/verification-email?token=${token}` });
+    renderWithProviders(<VerifyEmailPage />, { route: `/verification-email?code=${code}&email=${encodeURIComponent(email)}` });
 
     expect(await screen.findByText(/votre adresse e-mail est vérifiée/i)).toBeInTheDocument();
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ token });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email, code });
   });
 
   it('requests a password reset link', async () => {

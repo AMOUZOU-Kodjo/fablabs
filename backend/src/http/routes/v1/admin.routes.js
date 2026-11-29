@@ -34,19 +34,20 @@ r.get('/users', authorize('user.read:any_private'), validate({ query: z.object({
   const pg = parsePagination(req.query);
   const args = [];
   const where = [];
-  if (req.query.q) { args.push(`%${req.query.q}%`); where.push(`(u.email ILIKE $${args.length} OR u.display_name ILIKE $${args.length})`); }
+  if (req.query.q) { args.push(`%${req.query.q}%`); where.push(`(u.email ILIKE $${args.length} OR p.display_name ILIKE $${args.length})`); }
   if (req.query.status) { args.push(req.query.status); where.push(`u.status=$${args.length}`); }
   if (req.query.role) { args.push(req.query.role); where.push(`EXISTS (SELECT 1 FROM user_roles ur JOIN roles ro ON ro.id=ur.role_id WHERE ur.user_id=u.id AND ro.code=$${args.length})`); }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u ${whereSql}`, args);
+  const count = await pool.query(`SELECT COUNT(*)::int AS total FROM users u LEFT JOIN profiles p ON p.user_id=u.id ${whereSql}`, args);
   const { rows } = await pool.query(
-    `SELECT u.id,u.email,u.display_name,u.status,u.created_at,
-      COALESCE(json_agg(json_build_object('code',ro.code,'scopeType',ur.scope_type,'scopeId',ur.scope_id)) FILTER (WHERE ro.id IS NOT NULL),'[]'::json) AS roles
+    `SELECT u.id,u.email,p.display_name,u.status,u.created_at,
+      COALESCE(json_agg(DISTINCT jsonb_build_object('code',ro.code,'scopeType',ur.scope_type,'scopeId',ur.scope_id)) FILTER (WHERE ro.id IS NOT NULL),'[]'::json) AS roles
      FROM users u
+     LEFT JOIN profiles p ON p.user_id=u.id
      LEFT JOIN user_roles ur ON ur.user_id=u.id
      LEFT JOIN roles ro ON ro.id=ur.role_id
      ${whereSql}
-     GROUP BY u.id,u.email,u.display_name,u.status,u.created_at
+     GROUP BY u.id,u.email,p.display_name,u.status,u.created_at
      ORDER BY u.created_at DESC
      LIMIT $${args.length + 1} OFFSET $${args.length + 2}`,
     [...args, pg.limit, pg.offset],
@@ -56,13 +57,14 @@ r.get('/users', authorize('user.read:any_private'), validate({ query: z.object({
 
 r.get('/users/:id', authorize('user.read:any_private'), validate({ params: uuidParam }), asyncHandler(async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT u.id,u.email,u.display_name,u.status,u.created_at,u.preferred_lang,u.updated_at,
-      COALESCE(json_agg(json_build_object('code',ro.code,'scopeType',ur.scope_type,'scopeId',ur.scope_id)) FILTER (WHERE ro.id IS NOT NULL),'[]'::json) AS roles
+    `SELECT u.id,u.email,p.display_name,u.status,u.created_at,u.preferred_lang,u.updated_at,
+      COALESCE(json_agg(DISTINCT jsonb_build_object('code',ro.code,'scopeType',ur.scope_type,'scopeId',ur.scope_id)) FILTER (WHERE ro.id IS NOT NULL),'[]'::json) AS roles
      FROM users u
+     LEFT JOIN profiles p ON p.user_id=u.id
      LEFT JOIN user_roles ur ON ur.user_id=u.id
      LEFT JOIN roles ro ON ro.id=ur.role_id
      WHERE u.id=$1
-     GROUP BY u.id,u.email,u.display_name,u.status,u.created_at,u.preferred_lang,u.updated_at`,
+     GROUP BY u.id,u.email,p.display_name,u.status,u.created_at,u.preferred_lang,u.updated_at`,
     [req.params.id],
   );
   if (!rows[0]) throw new AppError('NOT_FOUND');

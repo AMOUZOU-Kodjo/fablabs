@@ -428,7 +428,10 @@
     "reuseAllowed": "Reuse allowed",
     "submit": "Submit",
     "submitted": "Contribution submitted.",
-    "fileAdded": "File added."
+    "fileAdded": "File added.",
+    "emailNotVerified": "Your email must be verified before contributing.",
+    "verifyEmail": "Verify my email",
+    "sessionExpired": "Session expired. Sign in again to continue."
   },
   "moderation": {
     "title": "Moderation",

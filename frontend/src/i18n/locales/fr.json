@@ -428,7 +428,10 @@
     "reuseAllowed": "Réutilisation autorisée",
     "submit": "Soumettre",
     "submitted": "Contribution soumise.",
-    "fileAdded": "Fichier ajouté."
+    "fileAdded": "Fichier ajouté.",
+    "emailNotVerified": "Votre e-mail doit être vérifié avant de contribuer.",
+    "verifyEmail": "Vérifier mon e-mail",
+    "sessionExpired": "Session expirée. Reconnectez-vous pour continuer."
   },
   "moderation": {
     "title": "Modération",

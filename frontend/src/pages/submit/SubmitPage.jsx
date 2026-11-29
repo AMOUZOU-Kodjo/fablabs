@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Badge, Button, Field, Input } from '../../components/common/index.js';
 import { createUploadIntent, completeUpload } from '../../api/files.js';
 import { createSubmission } from '../../api/submissions.js';
-import { submissionPath } from '../../constants/routes.js';
+import { ROUTES, submissionPath } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { useToast } from '../../hooks/useToast.js';
-import { api } from '../../api/client.js';
+import { useAuth } from '../../hooks/useSession.js';
+import { ApiError, api } from '../../api/client.js';
 
 const ITEM_TYPES = ['project', 'document', 'equipment', 'event'];
 
@@ -23,8 +24,11 @@ export function SubmitPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { show } = useToast();
+  const { session } = useAuth();
+  const user = session?.user;
+  const emailVerified = Boolean(user?.emailVerified);
   const [step, setStep] = useState(1);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [draft, setDraft] = useState(null);
   const [form, setForm] = useState({ itemType: 'project', titleFr: '', summaryFr: '', bodyFr: '', sensitivity: 'public', visibility: 'public' });
   const [files, setFiles] = useState([]);
@@ -32,6 +36,23 @@ export function SubmitPage() {
   const [rights, setRights] = useState({ licenseCode: 'CC-BY-4.0', attributionText: '', reuseAllowed: true });
 
   useDocumentMeta(t('submit.title'), t('submit.description'));
+
+  function asApiError(e) {
+    if (e instanceof ApiError) return e;
+    return new ApiError({ status: 0, code: e?.code || 'INTERNAL_ERROR', message: e?.message });
+  }
+
+  function errorContent(e) {
+    const err = asApiError(e);
+    const meta = err.requestId ? <p className="mt-1 text-xs opacity-80">{t('common.requestId')}: {err.requestId}</p> : null;
+    if (err.code === 'AUTH_EMAIL_NOT_VERIFIED') {
+      return <span>{t('submit.emailNotVerified')} <Link className="underline" to={`${ROUTES.verifyEmail}?email=${encodeURIComponent(user?.email || '')}`}>{t('submit.verifyEmail')}</Link>{meta}</span>;
+    }
+    if (err.code === 'UNAUTHENTICATED' || err.code === 'CSRF_INVALID' || err.code === 'SESSION_EXPIRED') {
+      return <span>{t('submit.sessionExpired')} <Link className="underline" to={ROUTES.login}>{t('nav.login')}</Link>{meta}</span>;
+    }
+    return <span>{err.message || t('common.error')}{err.code ? <span className="ml-1 text-xs opacity-80">({err.code})</span> : null}{meta}</span>;
+  }
 
   const createDraft = useMutation({
     mutationFn: () => api.post('/archives', {
@@ -44,13 +65,13 @@ export function SubmitPage() {
       reuseAllowed: rights.reuseAllowed,
       fileIds: files.map((f) => f.fileId),
     }),
-    onSuccess: (data) => { setDraft(data); setStep(2); setError(''); },
-    onError: (e) => setError(e.message || t('common.error')),
+    onSuccess: (data) => { setDraft(data); setStep(2); setError(null); },
+    onError: (e) => setError(asApiError(e)),
   });
 
   async function uploadSelected(file) {
     setUploading(true);
-    setError('');
+    setError(null);
     try {
       const sha256 = await readFileAsSha256(file);
       const intent = await createUploadIntent({ purpose: 'archive_document', originalFilename: file.name, mimeType: file.type || 'application/octet-stream', byteSize: file.size });
@@ -68,7 +89,7 @@ export function SubmitPage() {
       }
       show(t('submit.fileAdded'));
     } catch (e) {
-      setError(e.message || t('common.error'));
+      setError(asApiError(e));
     } finally {
       setUploading(false);
     }
@@ -90,7 +111,7 @@ export function SubmitPage() {
       show(t('submit.submitted'));
       navigate(submissionPath(submission.id));
     },
-    onError: (e) => setError(e.message || t('common.error')),
+    onError: (e) => setError(asApiError(e)),
   });
 
   return (
@@ -99,8 +120,14 @@ export function SubmitPage() {
         <h1 className="text-2xl font-semibold">{t('submit.title')}</h1>
         <p className="mt-1 text-sm text-slate-600">{t('submit.description')}</p>
       </header>
+      {!emailVerified && (
+        <Alert tone="warning">
+          {t('submit.emailNotVerified')}{' '}
+          <Link className="underline" to={`${ROUTES.verifyEmail}?email=${encodeURIComponent(user?.email || '')}`}>{t('submit.verifyEmail')}</Link>
+        </Alert>
+      )}
       <div className="flex gap-2 text-sm">{[1, 2, 3].map((n) => <Badge key={n} tone={step === n ? 'info' : 'neutral'}>{t('submit.step', { n })}</Badge>)}</div>
-      {error && <Alert tone="danger">{error}</Alert>}
+      {error && <Alert tone="danger">{errorContent(error)}</Alert>}
       {step === 1 && (
         <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
           <Field label={t('submit.itemType')} htmlFor="itemType">
@@ -111,7 +138,7 @@ export function SubmitPage() {
           <Field label={t('submit.titleFr')} htmlFor="titleFr"><Input id="titleFr" value={form.titleFr} onChange={(e) => setForm({ ...form, titleFr: e.target.value })} /></Field>
           <Field label={t('submit.summaryFr')} htmlFor="summaryFr"><textarea id="summaryFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={3} value={form.summaryFr} onChange={(e) => setForm({ ...form, summaryFr: e.target.value })} /></Field>
           <Field label={t('submit.bodyFr')} htmlFor="bodyFr"><textarea id="bodyFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={8} value={form.bodyFr} onChange={(e) => setForm({ ...form, bodyFr: e.target.value })} /></Field>
-          <div className="flex justify-end"><Button onClick={() => createDraft.mutate()} disabled={createDraft.isPending || !form.titleFr.trim()}>{createDraft.isPending ? t('common.loading') : t('common.next')}</Button></div>
+          <div className="flex justify-end"><Button onClick={() => createDraft.mutate()} disabled={!emailVerified || createDraft.isPending || !form.titleFr.trim()}>{createDraft.isPending ? t('common.loading') : t('common.next')}</Button></div>
         </section>
       )}
       {step === 2 && (

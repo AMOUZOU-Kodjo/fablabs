@@ -57,12 +57,12 @@ export const authRepository = {
       [userId, purpose, tokenHash, expiresAt, requestedIp || null]
     );
   },
-  async findPendingVerificationToken(client, userId) {
+  async findPendingVerificationTokens(client, userId) {
     const { rows } = await client.query(
-      `SELECT * FROM auth_tokens WHERE user_id=$1 AND purpose='email_verification' AND consumed_at IS NULL AND expires_at > now() ORDER BY created_at DESC LIMIT 1`,
+      `SELECT * FROM auth_tokens WHERE user_id=$1 AND purpose='email_verification' AND consumed_at IS NULL AND expires_at > now() ORDER BY created_at DESC`,
       [userId]
     );
-    return rows[0] || null;
+    return rows;
   },
   async incrementTokenAttempts(client, id) {
     await client.query(`UPDATE auth_tokens SET attempts = attempts + 1 WHERE id=$1`, [id]);

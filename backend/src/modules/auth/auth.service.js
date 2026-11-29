@@ -71,13 +71,13 @@ export const authService = {
     return withTransaction(async (client) => {
       const user = await authRepository.findUserByEmail(client, email);
       if (!user) throw new AppError('TOKEN_INVALID');
-      const token = await authRepository.findPendingVerificationToken(client, user.id);
-      if (!token) throw new AppError('TOKEN_INVALID');
-      if (token.attempts >= MAX_ATTEMPTS) throw new AppError('TOO_MANY_ATTEMPTS');
-      if (new Date(token.expires_at) < new Date()) throw new AppError('TOKEN_EXPIRED');
+      const tokens = await authRepository.findPendingVerificationTokens(client, user.id);
+      if (!tokens.length) throw new AppError('TOKEN_INVALID');
+      if (tokens[0].attempts >= MAX_ATTEMPTS) throw new AppError('TOO_MANY_ATTEMPTS');
       const codeHash = hmacSha256(code, env.SESSION_COOKIE_SECRET);
-      if (codeHash !== token.token_hash) {
-        await authRepository.incrementTokenAttempts(client, token.id);
+      const matched = tokens.find((token) => token.token_hash === codeHash);
+      if (!matched) {
+        await authRepository.incrementTokenAttempts(client, tokens[0].id);
         throw new AppError('TOKEN_INVALID');
       }
       await authRepository.consumeAuthToken(client, { purpose: 'email_verification', tokenHash: codeHash });

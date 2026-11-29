@@ -424,7 +424,7 @@ export const submissionsService = {
   async recommendations(user, id) {
     const sub = await getSubmission(pool, id);
     if (!(await authorizationService.canReadSubmission(user, sub))) throw new AppError('NOT_FOUND');
-    const { rows } = await pool.query(`SELECT r.*, u.display_name FROM assignment_recommendations r LEFT JOIN profiles u ON u.user_id=r.candidate_user_id WHERE r.submission_id=$1 ORDER BY r.rank`, [id]);
+    const { rows } = await pool.query(`SELECT r.*, p.display_name FROM assignment_recommendations r LEFT JOIN profiles p ON p.user_id=r.candidate_user_id WHERE r.submission_id=$1 ORDER BY r.rank`, [id]);
     return rows.map((r) => ({
       id: r.id, submissionId: r.submission_id, candidateUserId: r.candidate_user_id,
       candidateDisplayName: r.display_name || null, score: Number(r.score), factors: r.factors,

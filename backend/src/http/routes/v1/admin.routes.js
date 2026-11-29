@@ -141,22 +141,25 @@ r.post('/users/:id/roles', authorize('system.role.grant'), validate({
   params: uuidParam,
   body: z.object({
     roleCode: z.string().min(1),
-    scopeType: z.string().optional(),
+    scopeType: z.enum(['global','organization','region','category']).optional(),
     scopeId: z.string().uuid().nullable().optional(),
     reason: z.string().optional(),
   }).strict(),
 }), asyncHandler(async (req, res) => {
-  const { roleCode, scopeType = 'global', scopeId = null, reason = null } = req.body;
+  const { roleCode, reason = null } = req.body;
+  let { scopeType = 'global', scopeId = null } = req.body;
+  if (scopeType === 'global') { scopeType = null; scopeId = null; }
+  if ((scopeType === null) !== (scopeId === null)) throw new AppError('VALIDATION_ERROR', [{ field: 'scopeId', issue: 'scopeType and scopeId must both be set or both be null' }]);
   const role = await pool.query(`SELECT id,code FROM roles WHERE code=$1`, [roleCode]);
-  if (!role.rows[0]) throw new AppError('NOT_FOUND');
+  if (!role.rows[0]) throw new AppError('NOT_FOUND', null, 'Rôle introuvable.');
   const target = await pool.query(`SELECT id FROM users WHERE id=$1`, [req.params.id]);
-  if (!target.rows[0]) throw new AppError('NOT_FOUND');
+  if (!target.rows[0]) throw new AppError('NOT_FOUND', null, 'Utilisateur introuvable.');
   const existing = await pool.query(
     `SELECT id FROM user_roles
      WHERE user_id=$1 AND role_id=$2
        AND COALESCE(scope_type,'')=COALESCE($3,'')
        AND COALESCE(scope_id,'00000000-0000-0000-0000-000000000000'::uuid)=COALESCE($4,'00000000-0000-0000-0000-000000000000'::uuid)
-       AND (valid_to IS NULL OR valid_to > now())`,
+       AND revoked_at IS NULL AND (valid_to IS NULL OR valid_to > now())`,
     [req.params.id, role.rows[0].id, scopeType, scopeId],
   );
   if (existing.rowCount) throw new AppError('CONFLICT', null, 'Ce rôle est déjà attribué à cet utilisateur.');
@@ -165,7 +168,7 @@ r.post('/users/:id/roles', authorize('system.role.grant'), validate({
      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
     [req.params.id, role.rows[0].id, scopeType, scopeId, req.user.id, reason],
   );
-  await audit({ actorId: req.user.id, action: 'role.assign', entityType: 'user', entityId: req.params.id, requestId: req.requestId, details: { roleCode, scopeType, scopeId } });
+  await audit({ actorId: req.user.id, action: 'role.assign', entityType: 'user', entityId: req.params.id, requestId: req.requestId, details: { roleCode, scopeType: scopeType || 'global', scopeId } });
   res.status(201);
   return ok(res, rows[0], withRequestMeta(req));
 }));

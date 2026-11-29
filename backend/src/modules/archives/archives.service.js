@@ -211,9 +211,9 @@ export const archivesService = {
     };
   },
 
-  async getById(id, lang, user, acceptLanguage) {
+  async getById(id, lang, user, acceptLanguage, db = pool) {
     const l = pickLang(lang, acceptLanguage).lang;
-    const { rows } = await pool.query(
+    const { rows } = await db.query(
       `SELECT a.*, t.title,t.summary,t.body,t.tags,t.lang as resolved_lang,th.public_url as thumbnail_url,
               o.id as org_id, o.slug as org_slug,
               (SELECT ot.name FROM organization_translations ot WHERE ot.organization_id=o.id
@@ -241,17 +241,17 @@ export const archivesService = {
     if (a.editorial_status !== 'published' || a.visibility !== 'public') {
       if (!user || user.id !== a.created_by) throw new AppError('NOT_FOUND');
     }
-    const tRes = await pool.query(`SELECT lang,title,summary,body,tags FROM archive_item_translations WHERE archive_item_id=$1`, [id]);
+    const tRes = await db.query(`SELECT lang,title,summary,body,tags FROM archive_item_translations WHERE archive_item_id=$1`, [id]);
     const chosen = tRes.rows.find((t) => t.lang === l) || tRes.rows.find((t) => t.lang === 'fr') || tRes.rows[0] || null;
-    const fileRes = await pool.query(
+    const fileRes = await db.query(
       `SELECT af.role,f.id,f.original_filename,f.mime_type,f.byte_size,f.scan_status,f.public_url
        FROM archive_item_files af JOIN files f ON f.id=af.file_id
        WHERE af.archive_item_id=$1 AND f.deleted_at IS NULL AND f.access_class='public' AND f.scan_status='clean'
        ORDER BY (af.role='main') DESC, af.added_at ASC`,
       [id]
     );
-    const authRes = await pool.query(`SELECT license_code,attribution_text,reuse_allowed,valid_from,valid_to FROM publication_authorizations WHERE archive_item_id=$1 ORDER BY created_at DESC LIMIT 1`, [id]);
-    const specialized = await loadSpecialized(pool, id, a.item_type);
+    const authRes = await db.query(`SELECT license_code,attribution_text,reuse_allowed,valid_from,valid_to FROM publication_authorizations WHERE archive_item_id=$1 ORDER BY created_at DESC LIMIT 1`, [id]);
+    const specialized = await loadSpecialized(db, id, a.item_type);
     const resolvedLang = chosen?.lang || l;
     const summary = mapSummary({ ...a, resolved_lang: resolvedLang }, l);
     const auth = authRes.rows[0];
@@ -300,7 +300,7 @@ export const archivesService = {
         [item.id, JSON.stringify(payload), user.id]
       );
       await client.query(`UPDATE archive_items SET current_version_id=$2, updated_at=now() WHERE id=$1`, [item.id, vRes.rows[0].id]);
-      return this.getById(item.id, 'fr', user);
+      return this.getById(item.id, 'fr', user, undefined, client);
     });
   },
 
@@ -327,7 +327,7 @@ export const archivesService = {
       }
       await upsertPublicationAuthorization(client, id, body, user.id);
       await attachFiles(client, id, body.fileIds, user.id);
-      return this.getById(id, 'fr', user);
+      return this.getById(id, 'fr', user, undefined, client);
     });
   },
 

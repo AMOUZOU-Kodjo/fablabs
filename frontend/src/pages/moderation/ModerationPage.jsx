@@ -26,7 +26,13 @@ export function ModerationPage() {
   const eligible = useQuery({ queryKey: ['moderators', 'eligible', selectedId], queryFn: ({ signal }) => listEligibleModerators({ submissionId: selectedId }, { signal }), enabled: Boolean(selectedId) });
 
   function refresh() { qc.invalidateQueries({ queryKey: ['moderation'] }); if (selectedId) qc.invalidateQueries({ queryKey: ['submission', selectedId] }); }
-  const decide = useMutation({ mutationFn: ({ decision }) => decideSubmission(selectedId, { decision, comment: comment || undefined, contentVersionId: detail.data?.currentVersion?.id || detail.data?.currentVersionId }), onSuccess: refresh, onError: (e) => setError(e.message) });
+  const selected = detail.data?.data;
+  const currentVersionId = selected?.currentVersionId || selected?.currentVersion?.id;
+  const decide = useMutation({
+    mutationFn: ({ decision }) => decideSubmission(selectedId, { decision, comment: comment || undefined, contentVersionId: currentVersionId }),
+    onSuccess: () => { setComment(''); refresh(); },
+    onError: (e) => setError(e.message),
+  });
   const publish = useMutation({ mutationFn: () => publishSubmission(selectedId, {}), onSuccess: refresh, onError: (e) => setError(e.message) });
   const assign = useMutation({ mutationFn: () => createSubmissionAssignment(selectedId, { moderatorId: assignModeratorId, assignmentKind: 'manual', justification }), onSuccess: () => { setJustification(''); refresh(); }, onError: (e) => setError(e.message) });
   const generateRecs = useMutation({ mutationFn: () => generateSubmissionRecommendations(selectedId, {}), onSuccess: refresh, onError: (e) => setError(e.message) });
@@ -59,11 +65,12 @@ export function ModerationPage() {
               <div><h2 className="text-lg font-semibold">{sub.archiveTitle || sub.archive?.title}</h2><p className="text-sm text-slate-500">{sub.editorialStatus} · {t('moderation.approvals', { count: sub.approvedCount || 0, required: sub.requiredApprovals || 1 })}</p></div>
               <Field label={t('moderation.comment')} htmlFor="decision-comment"><textarea id="decision-comment" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => decide.mutate({ decision: 'approve' })} disabled={decide.isPending}>{t('moderation.approve')}</Button>
-                <Button variant="secondary" onClick={() => decide.mutate({ decision: 'request_changes' })} disabled={decide.isPending || !comment}>{t('moderation.requestChanges')}</Button>
-                <Button variant="danger" onClick={() => decide.mutate({ decision: 'reject' })} disabled={decide.isPending || !comment}>{t('moderation.reject')}</Button>
+                <Button onClick={() => decide.mutate({ decision: 'approve' })} disabled={decide.isPending || !currentVersionId}>{t('moderation.approve')}</Button>
+                <Button variant="secondary" onClick={() => decide.mutate({ decision: 'request_changes' })} disabled={decide.isPending || !comment || !currentVersionId}>{t('moderation.requestChanges')}</Button>
+                <Button variant="danger" onClick={() => decide.mutate({ decision: 'reject' })} disabled={decide.isPending || !comment || !currentVersionId}>{t('moderation.reject')}</Button>
                 <Button variant="secondary" onClick={() => publish.mutate()} disabled={publish.isPending || sub.editorialStatus !== 'approved'}>{t('moderation.publish')}</Button>
               </div>
+              {!currentVersionId && <p className="text-xs text-amber-700">{t('common.error')}</p>}
               <div className="border-t pt-4">
                 <h3 className="font-medium">{t('moderation.assignment')}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">

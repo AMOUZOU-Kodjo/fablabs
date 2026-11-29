@@ -101,7 +101,11 @@ export function AdminPage() {
         {canGrant && (
           <div className="grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_220px_auto]">
             <Input placeholder="ID utilisateur" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} aria-label="ID utilisateur" />
-            <Input placeholder="roleCode" value={roleCode} onChange={(e) => setRoleCode(e.target.value)} aria-label="Code rôle" />
+            <select className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={roleCode} onChange={(e) => setRoleCode(e.target.value)} aria-label={t('admin.roleLabel')}>
+              {['member','org_representative','moderator_specialized','national_team','national_replacement','admin','superadmin'].map((code) => (
+                <option key={code} value={code}>{t(`admin.role.${code}`)}</option>
+              ))}
+            </select>
             <Button onClick={() => grant.mutate()} disabled={!selectedUser || grant.isPending}>{t('admin.grantRole')}</Button>
           </div>
         )}

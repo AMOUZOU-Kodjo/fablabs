@@ -431,7 +431,13 @@
     "fileAdded": "Fichier ajouté.",
     "emailNotVerified": "Votre e-mail doit être vérifié avant de contribuer.",
     "verifyEmail": "Vérifier mon e-mail",
-    "sessionExpired": "Session expirée. Reconnectez-vous pour continuer."
+    "sessionExpired": "Session expirée. Reconnectez-vous pour continuer.",
+    "filesHelp": "Ajoutez les documents ou images liés à votre contribution. Vous pouvez continuer sans fichier si nécessaire.",
+    "chooseFile": "Choisir un fichier",
+    "uploading": "Envoi du fichier en cours…",
+    "noFiles": "Aucun fichier ajouté pour le moment.",
+    "uploadError": "Le fichier n’a pas pu être envoyé. Vérifiez le format ou réessayez.",
+    "uploadNetworkError": "Impossible de joindre le service d’envoi. Réessayez dans quelques instants."
   },
   "moderation": {
     "title": "Modération",

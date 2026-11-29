@@ -431,7 +431,13 @@
     "fileAdded": "File added.",
     "emailNotVerified": "Your email must be verified before contributing.",
     "verifyEmail": "Verify my email",
-    "sessionExpired": "Session expired. Sign in again to continue."
+    "sessionExpired": "Session expired. Sign in again to continue.",
+    "filesHelp": "Add documents or images related to your contribution. You can continue without a file if needed.",
+    "chooseFile": "Choose a file",
+    "uploading": "Uploading file…",
+    "noFiles": "No files added yet.",
+    "uploadError": "The file could not be uploaded. Check the format or try again.",
+    "uploadNetworkError": "Could not reach the upload service. Try again shortly."
   },
   "moderation": {
     "title": "Moderation",

@@ -70,26 +70,46 @@ export function SubmitPage() {
   });
 
   async function uploadSelected(file) {
+    if (!file) return;
     setUploading(true);
     setError(null);
     try {
       const sha256 = await readFileAsSha256(file);
       const intent = await createUploadIntent({ purpose: 'archive_document', originalFilename: file.name, mimeType: file.type || 'application/octet-stream', byteSize: file.size });
-      const fileId = intent.fileId || intent.data?.fileId;
-      const uploadUrl = intent.uploadUrl || intent.data?.uploadUrl;
-      const method = intent.method || intent.data?.method || 'PUT';
-      if (uploadUrl) {
-        await fetch(uploadUrl, { method, body: file, headers: intent.headers || intent.data?.headers || { 'Content-Type': file.type || 'application/octet-stream' } });
+      const payload = intent?.data || intent || {};
+      const fileId = payload.fileId;
+      const uploadUrl = payload.uploadUrl;
+      const method = payload.method || 'PUT';
+      const configured = payload.configured !== false;
+      const isLocalDevUrl = typeof uploadUrl === 'string' && /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/)/i.test(uploadUrl);
+      if (!fileId) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
+
+      if (uploadUrl && configured && !isLocalDevUrl) {
+        const headers = payload.headers || (payload.fields ? undefined : { 'Content-Type': file.type || 'application/octet-stream' });
+        let uploadRes;
+        if (payload.fields && method.toUpperCase() === 'POST') {
+          const fd = new FormData();
+          Object.entries(payload.fields).forEach(([k, v]) => fd.append(k, v));
+          fd.append('file', file);
+          uploadRes = await fetch(uploadUrl, { method: 'POST', body: fd });
+        } else {
+          uploadRes = await fetch(uploadUrl, { method, body: file, headers });
+        }
+        if (!uploadRes.ok) throw new ApiError({ status: uploadRes.status, code: 'UPLOAD_FAILED', message: t('submit.uploadError') });
       }
-      await completeUpload(fileId, { sha256, publicUrl: intent.publicUrl || intent.data?.publicUrl });
-      setFiles((current) => [...current, { fileId, name: file.name }]);
-      if (draft?.id) {
-        const nextIds = [...files.map((f) => f.fileId), fileId];
-        await api.patch(`/archives/${encodeURIComponent(draft.id)}`, { fileIds: nextIds });
-      }
+
+      await completeUpload(fileId, { sha256, publicUrl: payload.publicUrl });
+      const nextFile = { fileId, name: file.name, size: file.size };
+      const nextIds = [...files.map((f) => f.fileId), fileId];
+      setFiles((current) => [...current, nextFile]);
+      if (draft?.id) await api.patch(`/archives/${encodeURIComponent(draft.id)}`, { fileIds: nextIds });
       show(t('submit.fileAdded'));
     } catch (e) {
-      setError(asApiError(e));
+      if (e instanceof TypeError) {
+        setError(new ApiError({ status: 0, code: 'UPLOAD_NETWORK_ERROR', message: t('submit.uploadNetworkError') }));
+      } else {
+        setError(asApiError(e));
+      }
     } finally {
       setUploading(false);
     }
@@ -143,10 +163,20 @@ export function SubmitPage() {
       )}
       {step === 2 && (
         <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold">{t('submit.files')}</h2>
-          <input type="file" onChange={(e) => e.target.files?.[0] && uploadSelected(e.target.files[0])} disabled={uploading} />
-          {uploading && <p className="text-sm text-slate-500">{t('common.loading')}</p>}
-          <ul className="text-sm text-slate-700">{files.map((f) => <li key={f.fileId}>{f.name}</li>)}</ul>
+          <div>
+            <h2 className="font-semibold">{t('submit.files')}</h2>
+            <p className="text-sm text-slate-500">{t('submit.filesHelp')}</p>
+          </div>
+          <label className="block rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm">
+            <span className="font-medium text-slate-700">{t('submit.chooseFile')}</span>
+            <input className="mt-2 block w-full text-sm" type="file" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadSelected(f); e.target.value = ''; }} disabled={uploading || !emailVerified} />
+          </label>
+          {uploading && <Alert tone="info">{t('submit.uploading')}</Alert>}
+          {files.length > 0 ? (
+            <ul className="space-y-2">{files.map((f) => <li key={f.fileId} className="flex items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-sm"><span className="truncate">{f.name}</span><span className="ml-3 shrink-0 text-slate-500">{Math.max(1, Math.round((f.size || 0) / 1024))} Ko</span></li>)}</ul>
+          ) : (
+            <p className="text-sm text-slate-500">{t('submit.noFiles')}</p>
+          )}
           <div className="flex justify-between"><Button variant="secondary" onClick={() => setStep(1)}>{t('common.back')}</Button><Button onClick={() => setStep(3)}>{t('common.next')}</Button></div>
         </section>
       )}

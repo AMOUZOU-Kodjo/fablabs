@@ -17,7 +17,8 @@
     "submit": "Contribute",
     "notifications": "Notifications",
     "myOrganizations": "My organizations",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "menu": "Menu"
   },
   "language": {
     "label": "Language",

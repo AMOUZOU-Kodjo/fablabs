@@ -17,7 +17,8 @@
     "submit": "Contribuer",
     "notifications": "Notifications",
     "myOrganizations": "Mes organisations",
-    "logout": "Déconnexion"
+    "logout": "Déconnexion",
+    "menu": "Menu"
   },
   "language": {
     "label": "Langue",

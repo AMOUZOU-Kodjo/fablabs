@@ -1,4 +1,6 @@
-const defaultApiBaseUrl = import.meta.env.PROD ? '/api/v1' : 'http://localhost:3000/api/v1';
+const defaultApiBaseUrl = import.meta.env.PROD
+  ? 'https://fablabs-backend.onrender.com/api/v1'
+  : 'http://localhost:3000/api/v1';
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || defaultApiBaseUrl).replace(
   /\/$/,

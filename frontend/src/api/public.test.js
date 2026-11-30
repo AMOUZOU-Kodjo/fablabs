@@ -28,7 +28,7 @@ describe('publicApi', () => {
     expect(result.data).toEqual([{ id: 'archive-1', title: 'Imprimante 3D' }]);
     expect(result.meta).toEqual({ total: 1, translationFallback: true });
     const [input, init] = fetchMock.mock.calls[0];
-    const url = new URL(input);
+    const url = new URL(input, 'http://localhost');
     expect(url.pathname).toBe('/api/v1/archives');
     expect(url.searchParams.get('q')).toBe('imprimante');
     expect(url.searchParams.get('page')).toBe('2');
@@ -43,6 +43,6 @@ describe('publicApi', () => {
 
     await publicApi.getArchive('id with space', { lang: 'en' });
 
-    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/archives/id%20with%20space');
+    expect(new URL(fetchMock.mock.calls[0][0], 'http://localhost').pathname).toBe('/api/v1/archives/id%20with%20space');
   });
 });

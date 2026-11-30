@@ -37,7 +37,7 @@ describe('api client', () => {
     await request('/organizations', { method: 'POST', body: { name: 'FabLab' } });
 
     expect(fetchMock.mock.calls.length).toBe(3);
-    expect(new URL(fetchMock.mock.calls[1][0]).pathname).toBe('/api/v1/auth/session');
+    expect(new URL(fetchMock.mock.calls[1][0], 'http://localhost').pathname).toBe('/api/v1/auth/session');
     expect(fetchMock.mock.calls[2][1].headers['X-CSRF-Token']).toBe('new-token');
     expect(fetchMock.mock.calls[2][1].body).toBe(JSON.stringify({ name: 'FabLab' }));
     expect(getCsrfToken()).toBe('new-token');

@@ -25,7 +25,7 @@ describe('MapPage', () => {
 
   it('renders located points and details from the list', async () => {
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/map/points')) {
         expect(url.searchParams.get('type')).toBe('organization');
         return jsonResponse({

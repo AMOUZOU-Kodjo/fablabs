@@ -41,6 +41,10 @@ export function withdrawSubmission(id, payload = {}) {
   return api.post(`/submissions/${encodeURIComponent(id)}/withdraw`, payload);
 }
 
+export function deleteSubmission(id) {
+  return api.delete(`/submissions/${encodeURIComponent(id)}`);
+}
+
 export function suspendSubmission(id, payload) {
   return api.post(`/submissions/${encodeURIComponent(id)}/suspend`, payload);
 }

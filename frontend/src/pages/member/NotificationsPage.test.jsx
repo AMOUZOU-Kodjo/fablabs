@@ -13,7 +13,7 @@ function makeFetch(notifications = []) {
     if (init?.method === 'PATCH' || init?.method === 'POST') {
       return { ok: true, status: 204, text: async () => '' };
     }
-    const url = new URL(input);
+    const url = new URL(input, 'http://localhost');
     if (url.pathname.endsWith('/notifications/unread-count')) {
       return jsonResponse({ data: { count: notifications.filter((item) => !item.readAt).length }, meta: {} });
     }
@@ -55,7 +55,7 @@ describe('NotificationsPage', () => {
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
     );
     const [input, init] = fetchMock.mock.calls.find(([, callInit]) => callInit?.method === 'PATCH');
-    expect(new URL(input).pathname).toBe('/api/v1/notifications/notification-1/read');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/notifications/notification-1/read');
     expect(init.method).toBe('PATCH');
   });
 
@@ -69,10 +69,10 @@ describe('NotificationsPage', () => {
 
     expect(await screen.findByText('Nouvelle soumission')).toBeTruthy();
     const listCall = fetchMock.mock.calls.find(([input]) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       return url.pathname.endsWith('/notifications') && !url.pathname.endsWith('/unread-count');
     });
-    const url = new URL(listCall[0]);
+    const url = new URL(listCall[0], 'http://localhost');
     expect(url.searchParams.get('unread')).toBe('true');
     expect(url.searchParams.get('type')).toBe('moderation');
     expect(url.searchParams.get('limit')).toBe('50');

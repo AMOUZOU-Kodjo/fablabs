@@ -16,7 +16,7 @@ describe('ArchivesPage', () => {
 
   it('reads URL filters and renders public archives', async () => {
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/archives')) {
         expect(url.searchParams.get('type')).toBe('equipment');
         expect(url.searchParams.get('page')).toBe('2');

@@ -18,7 +18,7 @@ describe('EquipmentPage', () => {
   it('switches between equipment models and units', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/equipment/models')) {
         return jsonResponse({
           data: [

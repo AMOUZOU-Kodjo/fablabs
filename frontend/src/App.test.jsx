@@ -20,7 +20,7 @@ function jsonResponse(payload) {
 }
 
 function defaultFetch(input) {
-  const url = new URL(input);
+  const url = new URL(input, 'http://localhost');
   if (url.pathname.endsWith('/stats/public')) {
     return Promise.resolve(jsonResponse({
       data: {
@@ -89,7 +89,7 @@ describe('App', () => {
       permissions: [],
     };
     const raceFetch = vi.fn((input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/auth/session')) {
         return initialSession.then(() => jsonResponse({ data: { authenticated: false, user: null, permissions: [] }, meta: {} }));
       }

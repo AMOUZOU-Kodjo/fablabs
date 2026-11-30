@@ -11,7 +11,7 @@ function jsonResponse(data) {
 
 function makeFetch(detail) {
   return vi.fn((input) => {
-    const url = new URL(input);
+    const url = new URL(input, 'http://localhost');
     if (url.pathname.endsWith('/submissions/submission-1/history')) {
       return Promise.resolve(
         jsonResponse({
@@ -102,7 +102,7 @@ describe('SubmissionDetailPage', () => {
     expect(screen.getByText(/Ajouter les métadonnées/)).toBeTruthy();
     expect(screen.getAllByText('Soumettre une correction').length).toBeGreaterThan(0);
 
-    const paths = fetchMock.mock.calls.map(([input]) => new URL(input).pathname);
+    const paths = fetchMock.mock.calls.map(([input]) => new URL(input, 'http://localhost').pathname);
     expect(paths).toContain('/api/v1/submissions/submission-1');
     expect(paths).toContain('/api/v1/submissions/submission-1/history');
     expect(paths).toContain('/api/v1/submissions/submission-1/decisions');

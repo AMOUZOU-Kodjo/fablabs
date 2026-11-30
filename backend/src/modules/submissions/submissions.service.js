@@ -7,6 +7,7 @@ import { authorizationService } from '../permissions/authorization.service.js';
 import { computeMajorChange } from './major-change.js';
 
 const OPEN_STATUSES = ['submitted', 'in_review', 'corrections_requested'];
+const CORRECTABLE_STATUSES = [...OPEN_STATUSES, 'published'];
 const SUBMISSION_STATUSES = ['draft', 'submitted', 'in_review', 'corrections_requested', 'approved', 'published', 'suspended', 'archived', 'rejected'];
 const DECISIONS = ['approve', 'request_changes', 'reject'];
 
@@ -308,7 +309,7 @@ export const submissionsService = {
     return withTransaction(async (client) => {
       const sub = await getSubmission(client, id, true);
       if (sub.submitter_id !== user.id && !(await authorizationService.hasPermission(user.id, 'submission.publish', {}))) throw new AppError('NOT_FOUND');
-      if (!OPEN_STATUSES.includes(sub.editorial_status)) throw new AppError('INVALID_TRANSITION');
+      if (!CORRECTABLE_STATUSES.includes(sub.editorial_status)) throw new AppError('INVALID_TRANSITION');
       const archive = (await client.query(`SELECT * FROM archive_items WHERE id=$1`, [sub.archive_item_id])).rows[0];
       const current = await getVersion(client, sub.current_version_id);
       const nextPayload = {
@@ -320,7 +321,7 @@ export const submissionsService = {
       const { isMajor } = computeMajorChange(sub, current.payload || {}, nextPayload);
       const version = await nextVersion(client, sub.archive_item_id, nextPayload, user.id, isMajor);
       await client.query(`UPDATE submissions SET current_version_id=$2, editorial_status='in_review', updated_at=now() WHERE id=$1`, [id, version.id]);
-      await client.query(`UPDATE archive_items SET current_version_id=$2, updated_at=now() WHERE id=$1`, [sub.archive_item_id, version.id]);
+      await client.query(`UPDATE archive_items SET current_version_id=$2, editorial_status=CASE WHEN editorial_status='published' THEN 'in_review' ELSE editorial_status END, updated_at=now() WHERE id=$1`, [sub.archive_item_id, version.id]);
       await history(client, id, sub.editorial_status, 'in_review', user.id, body.changeSummary || 'Correction submitted');
       if (isMajor) {
         await client.query(`UPDATE review_decisions SET invalidated_at=now() WHERE submission_id=$1 AND invalidated_at IS NULL AND decision='approve'`, [id]);
@@ -424,6 +425,34 @@ export const submissionsService = {
       await audit({ actorId: user.id, action: 'submission.withdraw', entityType: 'submission', entityId: id, requestId: ctx?.requestId });
       const updated = await getSubmission(client, id);
       return mapDetail(client, updated, user);
+    });
+  },
+
+  async delete(user, id, ctx) {
+    return withTransaction(async (client) => {
+      const sub = await getSubmission(client, id, true);
+      if (sub.editorial_status !== 'suspended') throw new AppError('INVALID_TRANSITION');
+      if (sub.submitter_id !== user.id) throw new AppError('PERMISSION_DENIED');
+
+      await client.query(`DELETE FROM review_decisions WHERE submission_id=$1`, [id]);
+      await client.query(`DELETE FROM review_assignments WHERE submission_id=$1`, [id]);
+      await client.query(`DELETE FROM assignment_recommendations WHERE submission_id=$1`, [id]);
+      await client.query(`DELETE FROM submission_state_history WHERE submission_id=$1`, [id]);
+      await client.query(`UPDATE archive_items SET current_version_id=NULL, updated_at=now() WHERE id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM content_versions WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`UPDATE files SET deleted_at=now(), updated_at=now() WHERE id IN (SELECT file_id FROM archive_item_files WHERE archive_item_id=$1) AND deleted_at IS NULL`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM archive_item_files WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM archive_item_translations WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM project_contributors WHERE project_id IN (SELECT archive_item_id FROM projects WHERE archive_item_id=$1)`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM projects WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM documents WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM equipment_models WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM events WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM publication_authorizations WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`UPDATE archive_items SET deleted_at=now(), updated_at=now() WHERE id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM submissions WHERE id=$1`, [id]);
+      await audit({ actorId: user.id, action: 'submission.delete', entityType: 'submission', entityId: id, requestId: ctx?.requestId, details: { archiveItemId: sub.archive_item_id } });
+      return { deleted: true };
     });
   },
 

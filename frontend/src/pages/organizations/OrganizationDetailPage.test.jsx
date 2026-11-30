@@ -17,7 +17,7 @@ describe('OrganizationDetailPage', () => {
 
   it('renders the public organization profile and contact links', async () => {
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.includes(`/organizations/${ORGANIZATION_ID}`)) {
         return jsonResponse({
           data: {

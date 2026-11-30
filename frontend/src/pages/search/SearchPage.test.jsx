@@ -32,7 +32,7 @@ describe('SearchPage', () => {
 
   it('renders results and the degraded search notice', async () => {
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/search')) return searchResponse();
       if (url.pathname.endsWith('/search/suggest')) {
         return jsonResponse({ data: { suggestions: ['imprimante 3D'] }, meta: {} });
@@ -55,7 +55,7 @@ describe('SearchPage', () => {
   it('shows keyboard-accessible suggestions and applies the selected one', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/search')) return searchResponse();
       if (url.pathname.endsWith('/search/suggest')) {
         return jsonResponse({ data: { suggestions: ['imprimante 3D'] }, meta: {} });

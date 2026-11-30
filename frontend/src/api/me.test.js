@@ -26,10 +26,10 @@ describe('me api', () => {
     expect((await listSessions()).data[0].id).toBe('session-1');
     expect((await patchMeLang('en')).preferredLang).toBe('en');
 
-    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/me');
-    expect(new URL(fetchMock.mock.calls[1][0]).pathname).toBe('/api/v1/me/sessions');
+    expect(new URL(fetchMock.mock.calls[0][0], 'http://localhost').pathname).toBe('/api/v1/me');
+    expect(new URL(fetchMock.mock.calls[1][0], 'http://localhost').pathname).toBe('/api/v1/me/sessions');
     const [input, init] = fetchMock.mock.calls[2];
-    expect(new URL(input).pathname).toBe('/api/v1/me/lang');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/me/lang');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ lang: 'en' });
   });
@@ -47,7 +47,7 @@ describe('me api', () => {
 
     expect(result).toEqual(profile);
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/me/profile');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/me/profile');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ displayName: 'Membre', bio: 'Biographie', publicProfile: true });
   });
@@ -59,7 +59,7 @@ describe('me api', () => {
     await revokeSession('session-1');
 
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/me/sessions/session-1');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/me/sessions/session-1');
     expect(init.method).toBe('DELETE');
   });
 });

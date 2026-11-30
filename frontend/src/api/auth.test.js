@@ -21,7 +21,7 @@ describe('auth api', () => {
 
     expect(result).toEqual(session);
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/auth/login');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/auth/login');
     expect(init.method).toBe('POST');
     expect(init.credentials).toBe('include');
     expect(JSON.parse(init.body)).toEqual({
@@ -57,7 +57,7 @@ describe('auth api', () => {
     await registerUser({ email: 'new@example.com', password: 'password123', lang: 'en' });
 
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/auth/register');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/auth/register');
     expect(JSON.parse(init.body)).toEqual({
       email: 'new@example.com',
       password: 'password123',

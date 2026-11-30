@@ -10,7 +10,7 @@ function jsonResponse(data) {
 
 function makeFetch({ submissions = [], total = 0 } = {}) {
   return vi.fn((input) => {
-    const url = new URL(input);
+    const url = new URL(input, 'http://localhost');
     if (url.pathname.endsWith('/submissions/stats')) {
       return Promise.resolve(
         jsonResponse({
@@ -68,9 +68,9 @@ describe('ContributionsPage', () => {
     expect(screen.getByText('1 résultat')).toBeTruthy();
 
     const listCall = fetchMock.mock.calls.find(([input]) =>
-      new URL(input).pathname.endsWith('/submissions'),
+      new URL(input, 'http://localhost').pathname.endsWith('/submissions'),
     );
-    const url = new URL(listCall[0]);
+    const url = new URL(listCall[0], 'http://localhost');
     expect(url.searchParams.get('scope')).toBe('mine');
     expect(url.searchParams.get('pageSize')).toBe('12');
   });
@@ -101,9 +101,9 @@ describe('ContributionsPage', () => {
     expect(await screen.findByText('Imprimante 3D')).toBeTruthy();
 
     const listCall = fetchMock.mock.calls.find(([input]) =>
-      new URL(input).pathname.endsWith('/submissions'),
+      new URL(input, 'http://localhost').pathname.endsWith('/submissions'),
     );
-    const url = new URL(listCall[0]);
+    const url = new URL(listCall[0], 'http://localhost');
     expect(url.searchParams.get('status')).toBe('corrections_requested');
     expect(url.searchParams.get('kind')).toBe('new');
     expect(url.searchParams.get('q')).toBe('imprimante');

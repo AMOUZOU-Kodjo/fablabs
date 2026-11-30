@@ -55,7 +55,7 @@ describe('auth pages', () => {
     expect(await screen.findByText(/tableau de bord privé/i)).toBeInTheDocument();
     expect(setSession).toHaveBeenCalledWith(session);
     expect(getCsrfToken()).toBe('csrf-flow');
-    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/auth/login');
+    expect(new URL(fetchMock.mock.calls[0][0], 'http://localhost').pathname).toBe('/api/v1/auth/login');
   });
 
   it('shows a translated error for invalid credentials', async () => {
@@ -128,7 +128,7 @@ describe('auth pages', () => {
     expect(
       await screen.findByText(/un e-mail de réinitialisation a été envoyé/i),
     ).toBeInTheDocument();
-    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/auth/forgot-password');
+    expect(new URL(fetchMock.mock.calls[0][0], 'http://localhost').pathname).toBe('/api/v1/auth/forgot-password');
   });
 
   it('resets a password with the token from the URL', async () => {

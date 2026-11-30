@@ -17,7 +17,7 @@ describe('ArchiveDetailPage', () => {
 
   it('renders the public detail and only clean downloadable files', async () => {
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.includes(`/archives/${ARCHIVE_ID}`)) {
         return jsonResponse({
           data: {

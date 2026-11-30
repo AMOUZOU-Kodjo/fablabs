@@ -19,7 +19,7 @@ describe('notifications api', () => {
     const result = await listNotifications({ limit: 50, unread: 'true' });
 
     expect(result.data[0].id).toBe('notification-1');
-    const url = new URL(fetchMock.mock.calls[0][0]);
+    const url = new URL(fetchMock.mock.calls[0][0], 'http://localhost');
     expect(url.pathname).toBe('/api/v1/notifications');
     expect(url.searchParams.get('unread')).toBe('true');
     expect(url.searchParams.get('limit')).toBe('50');
@@ -35,9 +35,9 @@ describe('notifications api', () => {
     await markNotificationsRead();
     await markNotificationRead('notification-1');
 
-    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/notifications/read-all');
+    expect(new URL(fetchMock.mock.calls[0][0], 'http://localhost').pathname).toBe('/api/v1/notifications/read-all');
     expect(fetchMock.mock.calls[0][1].method).toBe('POST');
-    expect(new URL(fetchMock.mock.calls[1][0]).pathname).toBe('/api/v1/notifications/notification-1/read');
+    expect(new URL(fetchMock.mock.calls[1][0], 'http://localhost').pathname).toBe('/api/v1/notifications/notification-1/read');
     expect(fetchMock.mock.calls[1][1].method).toBe('PATCH');
   });
 });

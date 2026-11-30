@@ -33,7 +33,7 @@ describe('CorrectionPage', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/submissions/submission-1/corrections');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/submissions/submission-1/corrections');
     expect(JSON.parse(init.body)).toEqual({
       changeSummary: 'Mise à jour de la description',
       isMajorChange: false,

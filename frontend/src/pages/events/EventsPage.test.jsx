@@ -16,7 +16,7 @@ describe('EventsPage', () => {
 
   it('renders upcoming public events with their archive link', async () => {
     const fetchMock = vi.fn(async (input) => {
-      const url = new URL(input);
+      const url = new URL(input, 'http://localhost');
       if (url.pathname.endsWith('/events')) {
         expect(url.searchParams.get('period')).toBe('upcoming');
         return jsonResponse({

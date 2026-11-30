@@ -24,7 +24,7 @@ describe('submissions api', () => {
 
     await listSubmissions({ scope: 'mine', status: 'in_review', page: 2, pageSize: 10 });
 
-    const url = new URL(fetchMock.mock.calls[0][0]);
+    const url = new URL(fetchMock.mock.calls[0][0], 'http://localhost');
     expect(url.pathname).toBe('/api/v1/submissions');
     expect(url.searchParams.get('scope')).toBe('mine');
     expect(url.searchParams.get('status')).toBe('in_review');
@@ -39,7 +39,7 @@ describe('submissions api', () => {
     const result = await getSubmissionStats({ scope: 'mine' });
 
     expect(result.data.total).toBe(3);
-    const url = new URL(fetchMock.mock.calls[0][0]);
+    const url = new URL(fetchMock.mock.calls[0][0], 'http://localhost');
     expect(url.pathname).toBe('/api/v1/submissions/stats');
     expect(url.searchParams.get('scope')).toBe('mine');
   });
@@ -52,7 +52,7 @@ describe('submissions api', () => {
     await getSubmissionHistory('sub-1');
     await getSubmissionDecisions('sub-1');
 
-    expect(fetchMock.mock.calls.map(([input]) => new URL(input).pathname)).toEqual([
+    expect(fetchMock.mock.calls.map(([input]) => new URL(input, 'http://localhost').pathname)).toEqual([
       '/api/v1/submissions/sub-1',
       '/api/v1/submissions/sub-1/history',
       '/api/v1/submissions/sub-1/decisions',
@@ -66,7 +66,7 @@ describe('submissions api', () => {
     await withdrawSubmission('sub-1', { reason: 'Retrait demandé' });
 
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/submissions/sub-1/withdraw');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/submissions/sub-1/withdraw');
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body)).toEqual({ reason: 'Retrait demandé' });
   });
@@ -78,7 +78,7 @@ describe('submissions api', () => {
     await submitCorrection('sub-1', { changeSummary: 'Ajout de métadonnées' });
 
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/submissions/sub-1/corrections');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/submissions/sub-1/corrections');
     expect(init.method).toBe('POST');
     expect(init.headers['Idempotency-Key']).toBeUndefined();
   });

@@ -7,6 +7,7 @@ import { Badge, Button } from '../../components/common/index.js';
 import { Pagination } from '../../components/common/Pagination.jsx';
 import { Skeleton } from '../../components/common/Skeleton.jsx';
 import { QueryState } from '../../components/public/QueryState.jsx';
+import { DeleteWithdrawnContributionButton } from '../../components/contributions/DeleteWithdrawnContributionButton.jsx';
 import { WithdrawPublicationButton } from '../../components/contributions/WithdrawPublicationButton.jsx';
 import { ROUTES, submissionCorrectionPath, submissionPath } from '../../constants/routes.js';
 import { statusLabel, statusTone } from '../../constants/statuses.js';
@@ -155,7 +156,7 @@ function ContributionCard({ submission, lang }) {
           {t('contributions.version')} {submission.currentVersionId ? String(submission.currentVersionId).slice(0, 6) : '—'}
         </span>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {status === 'corrections_requested' && (
+          {(status === 'corrections_requested' || status === 'published') && (
             <Link
               className="rounded-md px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50"
               to={submissionCorrectionPath(submission.id)}
@@ -164,6 +165,7 @@ function ContributionCard({ submission, lang }) {
             </Link>
           )}
           {status === 'published' && <WithdrawPublicationButton submissionId={submission.id} />}
+          {status === 'suspended' && <DeleteWithdrawnContributionButton submissionId={submission.id} />}
           <Link
             className="inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-500"
             to={submissionPath(submission.id)}

@@ -17,7 +17,7 @@ describe('organizations api', () => {
     await createOrganization({ orgType: 'fablab', translations: [{ lang: 'fr', name: 'FabLab' }], logoFileId: null });
 
     const [input, init] = fetchMock.mock.calls[0];
-    expect(new URL(input).pathname).toBe('/api/v1/organizations');
+    expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/organizations');
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body).orgType).toBe('fablab');
   });
@@ -29,7 +29,7 @@ describe('organizations api', () => {
     await getManagedOrganization('org/1');
     await updateOrganization('org/1', { website: 'https://example.test' });
 
-    expect(fetchMock.mock.calls.map(([input]) => new URL(input).pathname)).toEqual([
+    expect(fetchMock.mock.calls.map(([input]) => new URL(input, 'http://localhost').pathname)).toEqual([
       '/api/v1/organizations/org%2F1/manage',
       '/api/v1/organizations/org%2F1',
     ]);

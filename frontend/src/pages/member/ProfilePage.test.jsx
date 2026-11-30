@@ -63,7 +63,7 @@ function renderWithAuth(ui) {
 
 function makeFetch(me, updated = me) {
   return vi.fn((input, init) => {
-    const url = new URL(input);
+    const url = new URL(input, 'http://localhost');
     if (url.pathname.endsWith('/me/sessions')) {
       return Promise.resolve(jsonResponse({ data: [], meta: {} }));
     }
@@ -112,7 +112,7 @@ describe('ProfilePage', () => {
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(
         ([input, init]) =>
-          new URL(input).pathname.endsWith('/me/profile') && init?.method === 'PATCH',
+          new URL(input, 'http://localhost').pathname.endsWith('/me/profile') && init?.method === 'PATCH',
       );
       expect(call).toBeTruthy();
       expect(JSON.parse(call[1].body)).toEqual({
@@ -136,7 +136,7 @@ describe('ProfilePage', () => {
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(
         ([input, init]) =>
-          new URL(input).pathname.endsWith('/me/lang') && init?.method === 'PATCH',
+          new URL(input, 'http://localhost').pathname.endsWith('/me/lang') && init?.method === 'PATCH',
       );
       expect(call).toBeTruthy();
       expect(JSON.parse(call[1].body)).toEqual({ lang: 'en' });
@@ -158,7 +158,7 @@ describe('ProfilePage', () => {
 
     await waitFor(() => {
       const [input, init] = fetchMock.mock.calls[0];
-      expect(new URL(input).pathname).toBe('/api/v1/me/lang');
+      expect(new URL(input, 'http://localhost').pathname).toBe('/api/v1/me/lang');
       expect(init.method).toBe('PATCH');
       expect(JSON.parse(init.body)).toEqual({ lang: 'en' });
     });

@@ -147,7 +147,7 @@ async function decideCase(req, res) {
     );
     caseRow = rows[0];
     await client.query(
-      `UPDATE organizations SET verification_status=$2, verification_expires_at=$3, is_published=CASE WHEN $2='verified' THEN true ELSE is_published END, updated_at=now() WHERE id=$1`,
+      `UPDATE organizations SET verification_status=$2::varchar, verification_expires_at=$3, is_published=CASE WHEN $2::varchar='verified' THEN true ELSE is_published END, updated_at=now() WHERE id=$1`,
       [caseRow.organization_id, status, expiresAt ? expiresAt.toISOString() : null]
     );
     await audit({ actorId: req.user.id, action: 'verification.decide', entityType: 'org_verification_case', entityId: caseRow.id, requestId: req.requestId, details: { decision: status } });

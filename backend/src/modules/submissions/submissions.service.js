@@ -367,7 +367,7 @@ export const submissionsService = {
       if (['suspend', 'archive'].includes(action) && !body?.reason) throw new AppError('VALIDATION_ERROR', [{ field: 'reason', issue: 'required' }]);
       await setStatus(client, sub, config.to, user.id, body?.reason);
       await client.query(
-        `UPDATE archive_items SET editorial_status=$2, publication_date=CASE WHEN $2='published' THEN COALESCE(publication_date,now()) ELSE publication_date END, updated_at=now() WHERE id=$1`,
+        `UPDATE archive_items SET editorial_status=$2::varchar, publication_date=CASE WHEN $2::varchar='published' THEN COALESCE(publication_date,now()) ELSE publication_date END, updated_at=now() WHERE id=$1`,
         [sub.archive_item_id, config.to]
       );
       if (config.to === 'published' || config.to === 'archived' || config.to === 'rejected') {

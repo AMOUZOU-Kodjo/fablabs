@@ -3,6 +3,7 @@ import {
   getSubmission,
   getSubmissionDecisions,
   getSubmissionHistory,
+  getSubmissionStats,
   listSubmissions,
   submitCorrection,
   withdrawSubmission,
@@ -29,6 +30,18 @@ describe('submissions api', () => {
     expect(url.searchParams.get('status')).toBe('in_review');
     expect(url.searchParams.get('page')).toBe('2');
     expect(url.searchParams.get('pageSize')).toBe('10');
+  });
+
+  it('loads the submission overview from the stats route', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: { total: 3 }, meta: {} }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await getSubmissionStats({ scope: 'mine' });
+
+    expect(result.data.total).toBe(3);
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.pathname).toBe('/api/v1/submissions/stats');
+    expect(url.searchParams.get('scope')).toBe('mine');
   });
 
   it('loads detail, history and decisions with encoded ids', async () => {

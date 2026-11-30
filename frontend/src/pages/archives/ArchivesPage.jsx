@@ -175,7 +175,7 @@ export function ArchivesPage() {
       {query.isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-36 w-full" />
+            <Skeleton key={index} className="h-80 w-full" />
           ))}
         </div>
       ) : query.error ? (

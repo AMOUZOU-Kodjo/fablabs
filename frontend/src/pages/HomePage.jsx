@@ -154,7 +154,7 @@ export function HomePage() {
         </div>
         {latestQuery.isPending ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-36 w-full" />)}
+            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-80 w-full" />)}
           </div>
         ) : latestQuery.error ? (
           <Alert tone="danger" className="mt-4" title={latestQuery.error.message || t('common.error')}>

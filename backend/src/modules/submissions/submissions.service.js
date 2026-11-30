@@ -7,6 +7,7 @@ import { authorizationService } from '../permissions/authorization.service.js';
 import { computeMajorChange } from './major-change.js';
 
 const OPEN_STATUSES = ['submitted', 'in_review', 'corrections_requested'];
+const SUBMISSION_STATUSES = ['draft', 'submitted', 'in_review', 'corrections_requested', 'approved', 'published', 'suspended', 'archived', 'rejected'];
 const DECISIONS = ['approve', 'request_changes', 'reject'];
 
 function slaState(sub, now = Date.now()) {
@@ -192,6 +193,24 @@ function mapAssignment(a) {
   };
 }
 
+async function submissionScope(user, query) {
+  const scope = query.scope || 'mine';
+  if (!['mine', 'assigned'].includes(scope)) throw new AppError('VALIDATION_ERROR', [{ field: 'scope', issue: 'invalid' }]);
+  const context = {};
+  if (scope === 'mine') await authorizationService.assert(user.id, 'submission.read:own', { context });
+  else await authorizationService.assert(user.id, 'submission.read:assigned', { context });
+  const args = [];
+  const where = [];
+  if (scope === 'mine') {
+    args.push(user.id);
+    where.push(`s.submitter_id=$${args.length}`);
+  } else {
+    args.push(user.id);
+    where.push(`EXISTS (SELECT 1 FROM review_assignments ra WHERE ra.submission_id=s.id AND ra.moderator_id=$${args.length} AND ra.status='active')`);
+  }
+  return { args, where };
+}
+
 export const submissionsService = {
   async create(user, body, ctx) {
     if (!user?.id) throw new AppError('UNAUTHENTICATED');
@@ -228,28 +247,39 @@ export const submissionsService = {
 
   async list(user, query) {
     const pg = parsePagination(query);
-    const scope = query.scope || 'mine';
-    if (!['mine', 'assigned'].includes(scope)) throw new AppError('VALIDATION_ERROR', [{ field: 'scope', issue: 'invalid' }]);
-    const context = {};
-    if (scope === 'mine') {
-      await authorizationService.assert(user.id, 'submission.read:own', { context });
-    } else {
-      await authorizationService.assert(user.id, 'submission.read:assigned', { context });
-    }
-    const args = [];
-    const where = [];
-    if (scope === 'mine') { args.push(user.id); where.push(`s.submitter_id=$${args.length}`); }
-    else {
-      args.push(user.id);
-      where.push(`EXISTS (SELECT 1 FROM review_assignments ra WHERE ra.submission_id=s.id AND ra.moderator_id=$${args.length} AND ra.status='active')`);
-    }
+    const { args, where } = await submissionScope(user, query);
     if (query.status) { args.push(query.status); where.push(`s.editorial_status=$${args.length}`); }
+    if (query.kind) { args.push(query.kind); where.push(`s.submission_kind=$${args.length}`); }
     if (query.archiveItemId) { args.push(query.archiveItemId); where.push(`s.archive_item_id=$${args.length}`); }
+    if (query.q) {
+      args.push(`%${query.q}%`);
+      where.push(`EXISTS (SELECT 1 FROM archive_item_translations t WHERE t.archive_item_id=s.archive_item_id AND t.title ILIKE $${args.length})`);
+    }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const count = await pool.query(`SELECT COUNT(*)::int AS total FROM submissions s ${whereSql}`, args);
     args.push(pg.limit, pg.offset);
     const { rows } = await pool.query(`SELECT s.* FROM submissions s ${whereSql} ORDER BY s.submitted_at DESC LIMIT $${args.length-1} OFFSET $${args.length}`, args);
     return { rows: await Promise.all(rows.map((r) => buildSummary(pool, r))), page: pg.page, pageSize: pg.pageSize, total: count.rows[0].total };
+  },
+
+  async stats(user, query) {
+    const { args, where } = await submissionScope(user, query);
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const { rows } = await pool.query(
+      `SELECT s.editorial_status AS status, COUNT(*)::int AS count FROM submissions s ${whereSql} GROUP BY s.editorial_status`,
+      args,
+    );
+    const byStatus = Object.fromEntries(SUBMISSION_STATUSES.map((status) => [status, 0]));
+    for (const row of rows) byStatus[row.status] = row.count;
+    const total = Object.values(byStatus).reduce((sum, count) => sum + count, 0);
+    return {
+      total,
+      byStatus,
+      needsAttention: byStatus.submitted + byStatus.in_review + byStatus.corrections_requested,
+      inReview: byStatus.in_review,
+      correctionsRequested: byStatus.corrections_requested,
+      published: byStatus.published,
+    };
   },
 
   async getById(user, id) {

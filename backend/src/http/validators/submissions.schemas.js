@@ -44,7 +44,13 @@ export const recommendSchema = z.object({ force: z.boolean().optional() }).stric
 export const listSubmissionsSchema = z.object({
   scope: z.enum(['mine', 'assigned']).optional(),
   status: z.string().optional(),
+  kind: z.enum(['new', 'update', 'correction', 'verification_related']).optional(),
+  q: z.string().trim().max(120).optional(),
   archiveItemId: uuid.optional(),
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
+}).strict();
+
+export const submissionsStatsSchema = z.object({
+  scope: z.enum(['mine', 'assigned']).optional(),
 }).strict();

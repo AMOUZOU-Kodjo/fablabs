@@ -52,7 +52,13 @@ function errorContent(t, e, email) {
   if (err.code === 'AUTH_EMAIL_NOT_VERIFIED') {
     return <span>{t('organizationForm.emailNotVerified')} <Link className="underline" to={`${ROUTES.verifyEmail}?email=${encodeURIComponent(email || '')}`}>{t('submit.verifyEmail')}</Link>{meta}</span>;
   }
-  if (err.code === 'UNAUTHENTICATED' || err.code === 'CSRF_INVALID' || err.code === 'SESSION_EXPIRED') {
+  if (err.code === 'CSRF_INVALID') {
+    return <span>{t('organizationForm.csrfRetry')}{meta}</span>;
+  }
+  if (err.code === 'SERVICE_UNAVAILABLE') {
+    return <span>{t('organizationForm.uploadUnavailable')}{meta}</span>;
+  }
+  if (err.code === 'UNAUTHENTICATED' || err.code === 'SESSION_EXPIRED') {
     return <span>{t('submit.sessionExpired')} <Link className="underline" to={ROUTES.login}>{t('nav.login')}</Link>{meta}</span>;
   }
   return <span>{err.message || t('common.error')}{err.code ? <span className="ml-1 text-xs opacity-80">({err.code})</span> : null}{meta}</span>;

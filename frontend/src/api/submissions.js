@@ -5,6 +5,10 @@ export function listSubmissions(filters = {}, options) {
   return requestEnvelope(`/submissions${buildQueryString(filters)}`, options);
 }
 
+export function getSubmissionStats(filters = {}, options) {
+  return requestEnvelope(`/submissions/stats${buildQueryString(filters)}`, options);
+}
+
 export function getSubmission(id, options) {
   return requestEnvelope(`/submissions/${encodeURIComponent(id)}`, options);
 }

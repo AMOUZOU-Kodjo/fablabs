@@ -4,6 +4,7 @@ export { Button } from './Button.jsx';
 export { EmptyState } from './EmptyState.jsx';
 export { Field } from './Field.jsx';
 export { Input } from './Input.jsx';
+export { Markdown } from './Markdown.jsx';
 export { Modal } from './Modal.jsx';
 export { Pagination } from './Pagination.jsx';
 export { Skeleton } from './Skeleton.jsx';

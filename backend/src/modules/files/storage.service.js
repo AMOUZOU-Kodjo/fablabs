@@ -4,6 +4,7 @@ import { security } from '../../config/security.js';
 import { AppError } from '../../shared/errors/app-error.js';
 
 const R2_REGION = env.R2_REGION || 'auto';
+const IMAGE_PURPOSES = new Set(['archive_image', 'project_image', 'event_cover', 'profile_avatar', 'organization_logo', 'avatar']);
 
 function r2Endpoint() {
   if (env.R2_ENDPOINT) return env.R2_ENDPOINT.replace(/\/$/, '');
@@ -27,6 +28,17 @@ function cloudinaryCredentials() {
 function hasCloudinary() {
   const c = cloudinaryCredentials();
   return Boolean(c.cloudName && c.apiKey && c.apiSecret);
+}
+
+function defaultProviderAvailability(provider) {
+  return provider === 'r2' ? hasR2() : hasCloudinary();
+}
+
+export function resolveStorageProvider(purpose, isConfigured = defaultProviderAvailability) {
+  const preferred = security.purposes.provider[purpose] || 'r2';
+  if (isConfigured(preferred)) return preferred;
+  if (IMAGE_PURPOSES.has(purpose) && isConfigured('r2')) return 'r2';
+  return preferred;
 }
 
 function encodePath(value) {
@@ -86,7 +98,7 @@ async function assertRemoteObject(url) {
 }
 
 export const storageService = {
-  providerForPurpose(purpose) { return security.purposes.provider[purpose] || 'r2'; },
+  providerForPurpose(purpose) { return resolveStorageProvider(purpose); },
   isConfigured(provider) { return provider === 'r2' ? hasR2() : hasCloudinary(); },
 
   async createIntent({ provider, storageKey, mimeType, byteSize }) {

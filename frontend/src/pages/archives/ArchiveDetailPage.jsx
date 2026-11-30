@@ -4,6 +4,7 @@ import { publicApi } from '../../api/index.js';
 import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
+import { Markdown } from '../../components/common/Markdown.jsx';
 import { Skeleton } from '../../components/common/Skeleton.jsx';
 import { API_BASE_URL } from '../../constants/config.js';
 import { ROUTES, organizationPath } from '../../constants/routes.js';
@@ -273,7 +274,7 @@ export function ArchiveDetailPage() {
           {content && (
             <div>
               <h2 className="text-lg font-semibold text-slate-950">{t('archives.content')}</h2>
-              <div className="mt-2 whitespace-pre-line text-slate-700">{content}</div>
+              <div className="mt-2 text-slate-700"><Markdown>{content}</Markdown></div>
             </div>
           )}
         </section>

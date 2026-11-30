@@ -8,6 +8,9 @@ export const submissionsController = {
     const out = await submissionsService.list(req.user, req.query);
     return ok(res, out.rows, pageMeta(req, out));
   },
+  async stats(req, res) {
+    return ok(res, await submissionsService.stats(req.user, req.query), withRequestMeta(req));
+  },
   async getById(req, res) { return ok(res, await submissionsService.getById(req.user, req.params.id), withRequestMeta(req)); },
   async history(req, res) {
     const out = await submissionsService.history(req.user, req.params.id, req.query);

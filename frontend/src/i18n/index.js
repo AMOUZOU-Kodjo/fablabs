@@ -4,11 +4,15 @@ import { DEFAULT_LANG, SUPPORTED_LANGS } from '../constants/config.js';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
-function initialLang() {
+export function getAppLanguage() {
   const stored = localStorage.getItem('lang');
   if (SUPPORTED_LANGS.includes(stored)) return stored;
   const browserLang = navigator.language?.slice(0, 2);
   return SUPPORTED_LANGS.includes(browserLang) ? browserLang : DEFAULT_LANG;
+}
+
+function initialLang() {
+  return getAppLanguage();
 }
 
 i18next.use(initReactI18next).init({

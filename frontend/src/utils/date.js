@@ -1,8 +1,7 @@
-import { DEFAULT_LANG } from '../constants/config.js';
+import { getAppLanguage } from '../i18n/index.js';
 
 export function currentLang() {
-  const stored = localStorage.getItem('lang');
-  return ['fr', 'en'].includes(stored) ? stored : DEFAULT_LANG;
+  return getAppLanguage();
 }
 
 export function formatDate(value, lang = currentLang(), options = { dateStyle: 'medium' }) {

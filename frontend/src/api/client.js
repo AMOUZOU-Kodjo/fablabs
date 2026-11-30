@@ -43,7 +43,31 @@ function bodyPayload(body) {
   return JSON.stringify(body);
 }
 
-export async function requestEnvelope(path, options = {}) {
+async function readPayload(response) {
+  const text = await response.text();
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
+  }
+}
+
+function throwApiError(payload, response, requestId, { silent = false } = {}) {
+  const errorData = payload?.error || {};
+  const error = new ApiError({
+    status: response.status,
+    code: errorData.code || `HTTP_${response.status}`,
+    message: errorData.message,
+    details: errorData.details,
+    requestId: errorData.requestId || payload?.requestId || requestId,
+  });
+  if (response.status === 401 && !silent && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('api:unauthenticated', { detail: error }));
+  }
+  throw error;
+}
+
+async function performRequest(path, options, idempotencyKey) {
   const method = (options.method || 'GET').toUpperCase();
   const requestId = options.requestId || newRequestId();
   const headers = {
@@ -57,7 +81,7 @@ export async function requestEnvelope(path, options = {}) {
     headers['X-CSRF-Token'] = csrfToken;
   }
   if (requiresIdempotency(method, path)) {
-    headers['Idempotency-Key'] = options.idempotencyKey || newIdempotencyKey();
+    headers['Idempotency-Key'] = options.idempotencyKey || idempotencyKey;
   }
 
   let response;
@@ -73,32 +97,45 @@ export async function requestEnvelope(path, options = {}) {
     throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: error.message });
   }
 
-  const text = await response.text();
-  let payload;
-  try {
-    payload = text ? JSON.parse(text) : {};
-  } catch {
-    payload = {};
+  return { response, payload: await readPayload(response), requestId };
+}
+
+export async function requestEnvelope(path, options = {}) {
+  const idempotencyKey = options.idempotencyKey || newIdempotencyKey();
+  let attempt = await performRequest(path, options, idempotencyKey);
+
+  if (
+    attempt.response.status === 403 &&
+    attempt.payload?.error?.code === 'CSRF_INVALID' &&
+    !options._csrfRetried
+  ) {
+    const session = await performRequest('/auth/session', {
+      method: 'GET',
+      signal: options.signal,
+    }, idempotencyKey);
+    if (!session.response.ok) {
+      throwApiError(session.payload, session.response, session.requestId, {
+        silent: options._skipUnauthEvent,
+      });
+    }
+    const refreshedToken = session.payload?.data?.csrfToken || session.payload?.csrfToken;
+    if (refreshedToken) setCsrfToken(refreshedToken);
+    attempt = await performRequest(
+      path,
+      { ...options, _csrfRetried: true, idempotencyKey, requestId: options.requestId },
+      idempotencyKey,
+    );
   }
 
-  if (!response.ok) {
-    const errorData = payload.error || {};
-    const error = new ApiError({
-      status: response.status,
-      code: errorData.code || `HTTP_${response.status}`,
-      message: errorData.message,
-      details: errorData.details,
-      requestId: errorData.requestId || payload.requestId || requestId,
+  if (!attempt.response.ok) {
+    throwApiError(attempt.payload, attempt.response, attempt.requestId, {
+      silent: options._skipUnauthEvent,
     });
-    if (response.status === 401 && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('api:unauthenticated', { detail: error }));
-    }
-    throw error;
   }
 
   return {
-    data: payload.data !== undefined ? payload.data : payload,
-    meta: payload.meta || {},
+    data: attempt.payload.data !== undefined ? attempt.payload.data : attempt.payload,
+    meta: attempt.payload.meta || {},
   };
 }
 

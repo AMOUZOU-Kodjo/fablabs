@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clearCsrfToken, getSession, logout, rememberCsrfToken } from '../api/auth.js';
+import { SUPPORTED_LANGS } from '../constants/config.js';
+import { setAppLanguage } from '../i18n/index.js';
 import { AuthContext } from './AuthContext.js';
 
 export function AuthProvider({ children }) {
@@ -13,9 +15,22 @@ export function AuthProvider({ children }) {
     staleTime: Infinity,
   });
   const lastStatus = useRef('loading');
+  const languageSynced = useRef(false);
 
   useEffect(() => {
     if (sessionQuery.data) rememberCsrfToken(sessionQuery.data);
+  }, [sessionQuery.data]);
+
+  useEffect(() => {
+    if (!sessionQuery.data?.authenticated) {
+      languageSynced.current = false;
+      return;
+    }
+    if (languageSynced.current) return;
+    const lang = sessionQuery.data.user?.preferredLang;
+    if (!SUPPORTED_LANGS.includes(lang)) return;
+    setAppLanguage(lang);
+    languageSynced.current = true;
   }, [sessionQuery.data]);
 
   const status = sessionQuery.isPending

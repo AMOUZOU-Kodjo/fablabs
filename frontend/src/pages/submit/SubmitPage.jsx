@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Field, Input } from '../../components/common/index.js';
+import { Alert, Badge, Button, Field, Input, Markdown } from '../../components/common/index.js';
 import { createUploadIntent, completeUpload, uploadFile } from '../../api/files.js';
 import { createSubmission } from '../../api/submissions.js';
 import { ROUTES, submissionPath } from '../../constants/routes.js';
@@ -33,6 +33,7 @@ export function SubmitPage() {
   const [form, setForm] = useState({ itemType: 'project', titleFr: '', summaryFr: '', bodyFr: '', sensitivity: 'public', visibility: 'public' });
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [bodyTab, setBodyTab] = useState('write');
   const [rights, setRights] = useState({ licenseCode: 'CC-BY-4.0', attributionText: '', reuseAllowed: true });
 
   useDocumentMeta(t('submit.title'), t('submit.description'));
@@ -48,7 +49,13 @@ export function SubmitPage() {
     if (err.code === 'AUTH_EMAIL_NOT_VERIFIED') {
       return <span>{t('submit.emailNotVerified')} <Link className="underline" to={`${ROUTES.verifyEmail}?email=${encodeURIComponent(user?.email || '')}`}>{t('submit.verifyEmail')}</Link>{meta}</span>;
     }
-    if (err.code === 'UNAUTHENTICATED' || err.code === 'CSRF_INVALID' || err.code === 'SESSION_EXPIRED') {
+    if (err.code === 'CSRF_INVALID') {
+      return <span>{t('submit.csrfRetry')}{meta}</span>;
+    }
+    if (err.code === 'SERVICE_UNAVAILABLE') {
+      return <span>{t('submit.uploadUnavailable')}{meta}</span>;
+    }
+    if (err.code === 'UNAUTHENTICATED' || err.code === 'SESSION_EXPIRED') {
       return <span>{t('submit.sessionExpired')} <Link className="underline" to={ROUTES.login}>{t('nav.login')}</Link>{meta}</span>;
     }
     return <span>{err.message || t('common.error')}{err.code ? <span className="ml-1 text-xs opacity-80">({err.code})</span> : null}{meta}</span>;
@@ -154,7 +161,37 @@ export function SubmitPage() {
           </Field>
           <Field label={t('submit.titleFr')} htmlFor="titleFr"><Input id="titleFr" value={form.titleFr} onChange={(e) => setForm({ ...form, titleFr: e.target.value })} /></Field>
           <Field label={t('submit.summaryFr')} htmlFor="summaryFr"><textarea id="summaryFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={3} value={form.summaryFr} onChange={(e) => setForm({ ...form, summaryFr: e.target.value })} /></Field>
-          <Field label={t('submit.bodyFr')} htmlFor="bodyFr"><textarea id="bodyFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={8} value={form.bodyFr} onChange={(e) => setForm({ ...form, bodyFr: e.target.value })} /></Field>
+          <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+              <label htmlFor="bodyFr" className="text-sm font-medium text-slate-700">{t('submit.bodyFr')}</label>
+              <div className="inline-flex rounded-lg bg-slate-100 p-1" role="tablist">
+                {['write', 'preview'].map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={bodyTab === tab}
+                    onClick={() => setBodyTab(tab)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${bodyTab === tab ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                  >
+                    {t(`submit.${tab}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {bodyTab === 'write' ? (
+              <textarea id="bodyFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={8} value={form.bodyFr} onChange={(e) => setForm({ ...form, bodyFr: e.target.value })} />
+            ) : (
+              <div className="min-h-[13rem] rounded-md border border-slate-200 bg-slate-50 p-4" role="tabpanel">
+                {form.bodyFr.trim() ? (
+                  <Markdown>{form.bodyFr}</Markdown>
+                ) : (
+                  <p className="text-sm text-slate-500">{t('submit.emptyPreview')}</p>
+                )}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-slate-500">{t('submit.markdownHelp')}</p>
+          </div>
           <div className="flex justify-end"><Button onClick={() => createDraft.mutate()} disabled={!emailVerified || createDraft.isPending || !form.titleFr.trim()}>{createDraft.isPending ? t('common.loading') : t('common.next')}</Button></div>
         </section>
       )}

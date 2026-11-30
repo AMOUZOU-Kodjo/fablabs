@@ -8,6 +8,7 @@ import { submissionsController } from '../../../modules/submissions/submissions.
 import {
   createSubmissionSchema, correctionSchema, decisionSchema, transitionSchema,
   assignmentSchema, unassignSchema, recommendSchema, listSubmissionsSchema,
+  submissionsStatsSchema,
 } from '../../validators/submissions.schemas.js';
 import { idParam } from '../../validators/common.schemas.js';
 
@@ -17,6 +18,7 @@ const assignmentParams = { params: z.object({ id: z.string().uuid(), assignmentI
 r.use(requireAuth);
 r.post('/', requireVerifiedEmail, idempotent((req) => `submissions:create:${req.user.id}`), validate({ body: createSubmissionSchema }), asyncHandler(submissionsController.create));
 r.get('/', validate({ query: listSubmissionsSchema }), asyncHandler(submissionsController.list));
+r.get('/stats', validate({ query: submissionsStatsSchema }), asyncHandler(submissionsController.stats));
 r.get('/:id', validate(idSchema), asyncHandler(submissionsController.getById));
 r.get('/:id/history', validate(idSchema), asyncHandler(submissionsController.history));
 r.get('/:id/decisions', validate(idSchema), asyncHandler(submissionsController.decisions));

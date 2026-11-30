@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getMe, listSessions, patchMeLang, revokeSession } from './me.js';
+import { getMe, listSessions, patchMeLang, patchMeProfile, revokeSession } from './me.js';
 
 function jsonResponse(payload) {
   return { ok: true, status: 200, text: async () => JSON.stringify(payload) };
@@ -32,6 +32,24 @@ describe('me api', () => {
     expect(new URL(input).pathname).toBe('/api/v1/me/lang');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ lang: 'en' });
+  });
+
+  it('updates the profile through /me/profile', async () => {
+    const profile = {
+      id: 'user-1',
+      preferredLang: 'fr',
+      profile: { displayName: 'Membre', bio: 'Biographie', locale: 'fr', publicProfile: true },
+    };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: profile }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await patchMeProfile({ displayName: 'Membre', bio: 'Biographie', publicProfile: true });
+
+    expect(result).toEqual(profile);
+    const [input, init] = fetchMock.mock.calls[0];
+    expect(new URL(input).pathname).toBe('/api/v1/me/profile');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual({ displayName: 'Membre', bio: 'Biographie', publicProfile: true });
   });
 
   it('revokes a session by its id', async () => {

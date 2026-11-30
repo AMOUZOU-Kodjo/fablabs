@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, request, setCsrfToken } from './client.js';
+import { ApiError, getCsrfToken, request, setCsrfToken } from './client.js';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -25,6 +25,22 @@ describe('api client', () => {
     expect(options.headers['Idempotency-Key']).toBeTruthy();
     expect(options.headers['Accept-Language']).toBeTruthy();
     expect(options.body).toBe(JSON.stringify({ title: 'Test' }));
+  });
+
+  it('refreshes the CSRF token and retries once when it is invalid', async () => {
+    setCsrfToken('old-token');
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ error: { code: 'CSRF_INVALID' } }, 403))
+      .mockResolvedValueOnce(jsonResponse({ data: { authenticated: true, csrfToken: 'new-token' } }))
+      .mockResolvedValueOnce(jsonResponse({ data: { id: 'org-1' } }));
+
+    await request('/organizations', { method: 'POST', body: { name: 'FabLab' } });
+
+    expect(fetchMock.mock.calls.length).toBe(3);
+    expect(new URL(fetchMock.mock.calls[1][0]).pathname).toBe('/api/v1/auth/session');
+    expect(fetchMock.mock.calls[2][1].headers['X-CSRF-Token']).toBe('new-token');
+    expect(fetchMock.mock.calls[2][1].body).toBe(JSON.stringify({ name: 'FabLab' }));
+    expect(getCsrfToken()).toBe('new-token');
   });
 
   it('does not add idempotency key to non-contract routes', async () => {

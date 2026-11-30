@@ -2,6 +2,7 @@ import { pool } from '../../db/pool.js';
 import { withTransaction } from '../../db/transaction.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { hashPassword, verifyPassword } from '../../shared/utils/crypto.js';
+import { audit } from '../../shared/utils/audit.js';
 import { authRepository } from '../auth/auth.repository.js';
 
 export const meService = {
@@ -13,7 +14,7 @@ export const meService = {
       return authRepositoryLikeDto(u);
     } finally { client.release(); }
   },
-  async patchMe(userId, body) {
+  async patchMe(userId, body, meta) {
     return withTransaction(async (client) => {
       const fields = [];
       const values = [userId];
@@ -27,13 +28,18 @@ export const meService = {
       }
       if (fields.length) await client.query(`UPDATE profiles SET ${fields.join(', ')}, updated_at=now() WHERE user_id=$1`, values);
       const u = await authRepository.findUserById(client, userId);
-      return authRepositoryLikeDto(u);
+      const dto = authRepositoryLikeDto(u);
+      await audit({ actorId: userId, action: 'profile.update', entityType: 'user', entityId: userId, requestId: meta?.requestId, ip: meta?.ip, userAgent: meta?.userAgent, details: { fields: Object.keys(body) } });
+      return dto;
     });
   },
-  async patchLang(userId, lang) {
-    await pool.query(`UPDATE users SET preferred_lang=$2, updated_at=now() WHERE id=$1`, [userId, lang]);
-    await pool.query(`UPDATE profiles SET locale=$2, updated_at=now() WHERE user_id=$1`, [userId, lang]);
-    return { preferredLang: lang };
+  async patchLang(userId, lang, meta) {
+    return withTransaction(async (client) => {
+      await client.query(`UPDATE users SET preferred_lang=$2, updated_at=now() WHERE id=$1`, [userId, lang]);
+      await client.query(`UPDATE profiles SET locale=$2, updated_at=now() WHERE user_id=$1`, [userId, lang]);
+      await audit({ actorId: userId, action: 'profile.change_lang', entityType: 'user', entityId: userId, requestId: meta?.requestId, ip: meta?.ip, userAgent: meta?.userAgent, details: { lang } });
+      return { preferredLang: lang };
+    });
   },
   async patchPassword(user, body, meta) {
     return withTransaction(async (client) => {

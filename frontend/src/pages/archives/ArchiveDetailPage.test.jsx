@@ -27,7 +27,7 @@ describe('ArchiveDetailPage', () => {
             summary: 'Guide public',
             officialStatus: 'validated',
             publicationDate: '2026-01-10T00:00:00Z',
-            translations: [{ lang: 'fr', title: 'Guide FabLab', summary: 'Guide public' }],
+            translations: [{ lang: 'fr', title: 'Guide FabLab', summary: 'Guide public', body: 'Matériel : **imprimante** 3D' }],
             specialized: { pages: 12 },
             files: [
               {
@@ -75,6 +75,7 @@ describe('ArchiveDetailPage', () => {
     );
     expect(screen.queryByText(/virus.pdf/i)).not.toBeInTheDocument();
     expect(screen.getByText(/cc-by/i)).toBeInTheDocument();
+    expect(screen.getByText('imprimante').tagName).toBe('STRONG');
     const photo = screen.getByAltText('photo.jpg');
     expect(photo).toHaveAttribute('src', expect.stringContaining('/files/photo-file/download'));
     expect(within(photo.closest('li')).getByText('photo.jpg')).toBeInTheDocument();

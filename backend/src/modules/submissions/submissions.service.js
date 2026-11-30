@@ -446,6 +446,7 @@ export const submissionsService = {
       await client.query(`DELETE FROM project_contributors WHERE project_id IN (SELECT archive_item_id FROM projects WHERE archive_item_id=$1)`, [sub.archive_item_id]);
       await client.query(`DELETE FROM projects WHERE archive_item_id=$1`, [sub.archive_item_id]);
       await client.query(`DELETE FROM documents WHERE archive_item_id=$1`, [sub.archive_item_id]);
+      await client.query(`DELETE FROM equipment_units WHERE model_id=$1`, [sub.archive_item_id]);
       await client.query(`DELETE FROM equipment_models WHERE archive_item_id=$1`, [sub.archive_item_id]);
       await client.query(`DELETE FROM events WHERE archive_item_id=$1`, [sub.archive_item_id]);
       await client.query(`DELETE FROM publication_authorizations WHERE archive_item_id=$1`, [sub.archive_item_id]);

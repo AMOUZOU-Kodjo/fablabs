@@ -185,9 +185,10 @@ export const archivesService = {
         ORDER BY (tr.lang=$1) DESC, (tr.lang='fr') DESC, tr.lang ASC LIMIT 1
       ) t ON true
       LEFT JOIN LATERAL (
-        SELECT f.public_url FROM archive_item_files af JOIN files f ON f.id=af.file_id
+        SELECT COALESCE(f.public_url, '/api/v1/files/' || f.id::text || '/download') AS public_url FROM archive_item_files af JOIN files f ON f.id=af.file_id
         WHERE af.archive_item_id=a.id AND af.role='thumbnail' AND f.deleted_at IS NULL
-          AND f.access_class='public' AND f.scan_status='clean'
+
+            AND f.scan_status='clean'
         ORDER BY af.added_at DESC LIMIT 1
       ) th ON true`;
     const whereSql = `WHERE ${where.join(' AND ')}`;
@@ -246,7 +247,7 @@ export const archivesService = {
     const fileRes = await db.query(
       `SELECT af.role,f.id,f.original_filename,f.mime_type,f.byte_size,f.scan_status,f.public_url
        FROM archive_item_files af JOIN files f ON f.id=af.file_id
-       WHERE af.archive_item_id=$1 AND f.deleted_at IS NULL AND f.access_class='public' AND f.scan_status='clean'
+        WHERE af.archive_item_id=$1 AND f.deleted_at IS NULL AND f.scan_status='clean'
        ORDER BY (af.role='main') DESC, af.added_at ASC`,
       [id]
     );
@@ -262,7 +263,7 @@ export const archivesService = {
       translations: tRes.rows.map((t) => ({ lang: t.lang, title: t.title, summary: t.summary, body: t.body, tags: t.tags || [] })),
       files: fileRes.rows.map((f) => ({
         id: f.id, role: f.role, originalFilename: f.original_filename, mimeType: f.mime_type,
-        byteSize: Number(f.byte_size), scanStatus: f.scan_status, downloadUrl: f.public_url || null,
+        byteSize: Number(f.byte_size), scanStatus: f.scan_status, downloadUrl: f.public_url || `/api/v1/files/${f.id}/download`,
       })),
       publicationAuthorization: auth ? {
         licenseCode: auth.license_code, attributionText: auth.attribution_text,

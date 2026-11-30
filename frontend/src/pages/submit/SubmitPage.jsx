@@ -80,25 +80,24 @@ export function SubmitPage() {
       const fileId = payload.fileId;
       const uploadUrl = payload.uploadUrl;
       const method = payload.method || 'PUT';
-      const configured = payload.configured !== false;
-      const isLocalDevUrl = typeof uploadUrl === 'string' && /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/)/i.test(uploadUrl);
-      if (!fileId) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
+      if (!fileId || !uploadUrl) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
 
-      if (uploadUrl && configured && !isLocalDevUrl) {
-        const headers = payload.headers || (payload.fields ? undefined : { 'Content-Type': file.type || 'application/octet-stream' });
-        let uploadRes;
-        if (payload.fields && method.toUpperCase() === 'POST') {
-          const fd = new FormData();
-          Object.entries(payload.fields).forEach(([k, v]) => fd.append(k, v));
-          fd.append('file', file);
-          uploadRes = await fetch(uploadUrl, { method: 'POST', body: fd });
-        } else {
-          uploadRes = await fetch(uploadUrl, { method, body: file, headers });
-        }
-        if (!uploadRes.ok) throw new ApiError({ status: uploadRes.status, code: 'UPLOAD_FAILED', message: t('submit.uploadError') });
+      const headers = payload.headers || (payload.fields ? undefined : { 'Content-Type': file.type || 'application/octet-stream' });
+      let uploadRes;
+      if (payload.fields && method.toUpperCase() === 'POST') {
+        const fd = new FormData();
+        Object.entries(payload.fields).forEach(([k, v]) => fd.append(k, v));
+        fd.append('file', file);
+        uploadRes = await fetch(uploadUrl, { method: 'POST', body: fd });
+      } else {
+        uploadRes = await fetch(uploadUrl, { method, body: file, headers });
       }
+      if (!uploadRes.ok) throw new ApiError({ status: uploadRes.status, code: 'UPLOAD_FAILED', message: t('submit.uploadError') });
 
-      await completeUpload(fileId, { sha256, publicUrl: payload.publicUrl });
+      let providerPayload;
+      try { providerPayload = await uploadRes.json(); } catch { providerPayload = null; }
+      const publicUrl = providerPayload?.secure_url || providerPayload?.url || payload.publicUrl;
+      await completeUpload(fileId, { sha256, publicUrl, providerPayload: providerPayload && typeof providerPayload === 'object' ? providerPayload : undefined });
       const nextFile = { fileId, name: file.name, size: file.size };
       const nextIds = [...files.map((f) => f.fileId), fileId];
       setFiles((current) => [...current, nextFile]);

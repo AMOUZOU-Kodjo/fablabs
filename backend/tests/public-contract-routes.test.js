@@ -4,6 +4,10 @@ import { register } from 'node:module';
 
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'error';
+process.env.R2_ENDPOINT = 'https://example.r2.cloudflarestorage.com';
+process.env.R2_BUCKET = 'test-bucket';
+process.env.R2_ACCESS_KEY_ID = 'test-key';
+process.env.R2_SECRET_ACCESS_KEY = 'test-secret';
 
 globalThis.__poolQueue = [];
 globalThis.__poolCalls = [];
@@ -37,9 +41,9 @@ function queue(...responses) {
   globalThis.__poolCalls = [];
 }
 
-async function get(path, headers = {}) {
-  const res = await fetch(`${base}${path}`, { headers: { Connection: 'close', ...headers } });
-  return { status: res.status, body: await res.json() };
+async function get(path, headers = {}, options = {}) {
+  const res = await fetch(`${base}${path}`, { headers: { Connection: 'close', ...headers }, redirect: options.redirect || 'follow' });
+  return { status: res.status, headers: res.headers, body: res.status === 302 ? null : await res.json() };
 }
 
 function archiveRow(overrides = {}) {
@@ -295,9 +299,9 @@ test('download public autorise les fichiers publics clean et masque les autres',
     public_url: null, storage_key: 'archive_doc/test.pdf', deleted_at: null, uploaded_by: USER_ID,
   };
   queue({ rows: [file] }, { rows: [] });
-  const publicDownload = await get(`/files/${FILE_ID}/download`);
-  assert.equal(publicDownload.status, 200);
-  assert.match(publicDownload.body.data.downloadUrl, /\/content\?token=/);
+  const publicDownload = await get(`/files/${FILE_ID}/download`, {}, { redirect: 'manual' });
+  assert.equal(publicDownload.status, 302);
+  assert.match(publicDownload.headers.get('location'), /X-Amz-Signature=/);
 
   queue({ rows: [{ ...file, access_class: 'private' }] });
   const privateDownload = await get(`/files/${FILE_ID}/download`);

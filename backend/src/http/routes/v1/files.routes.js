@@ -47,7 +47,7 @@ r.post('/:id/complete', requireAuth, validate({ params: z.object({ id: z.string(
   let verification;
   try { verification = await storageService.verifyCompletion({ file: f, body: req.body }); }
   catch (e) { throw e instanceof AppError ? e : new AppError('VALIDATION_ERROR', [{ field: 'providerPayload', issue: 'invalid' }]); }
-  const publicUrl = req.body.publicUrl || req.body.providerPayload?.secureUrl || null;
+  const publicUrl = verification.publicUrl || req.body.publicUrl || req.body.providerPayload?.secureUrl || null;
   const { rows } = await pool.query(
     `UPDATE files SET scan_status=$2, sha256=$3, verified_at=now(), updated_at=now(), public_url=COALESCE(public_url,$4) WHERE id=$1 RETURNING *`,
     [req.params.id, verification.scanStatus, verification.sha256, publicUrl]

@@ -438,6 +438,7 @@ export const submissionsService = {
       await client.query(`DELETE FROM review_assignments WHERE submission_id=$1`, [id]);
       await client.query(`DELETE FROM assignment_recommendations WHERE submission_id=$1`, [id]);
       await client.query(`DELETE FROM submission_state_history WHERE submission_id=$1`, [id]);
+      await client.query(`DELETE FROM submissions WHERE id=$1`, [id]);
       await client.query(`UPDATE archive_items SET current_version_id=NULL, updated_at=now() WHERE id=$1`, [sub.archive_item_id]);
       await client.query(`DELETE FROM content_versions WHERE archive_item_id=$1`, [sub.archive_item_id]);
       await client.query(`UPDATE files SET deleted_at=now(), updated_at=now() WHERE id IN (SELECT file_id FROM archive_item_files WHERE archive_item_id=$1) AND deleted_at IS NULL`, [sub.archive_item_id]);
@@ -451,7 +452,6 @@ export const submissionsService = {
       await client.query(`DELETE FROM events WHERE archive_item_id=$1`, [sub.archive_item_id]);
       await client.query(`DELETE FROM publication_authorizations WHERE archive_item_id=$1`, [sub.archive_item_id]);
       await client.query(`UPDATE archive_items SET deleted_at=now(), updated_at=now() WHERE id=$1`, [sub.archive_item_id]);
-      await client.query(`DELETE FROM submissions WHERE id=$1`, [id]);
       await audit({ actorId: user.id, action: 'submission.delete', entityType: 'submission', entityId: id, requestId: ctx?.requestId, details: { archiveItemId: sub.archive_item_id } });
       return { deleted: true };
     });

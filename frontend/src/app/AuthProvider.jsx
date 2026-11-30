@@ -49,10 +49,12 @@ export function AuthProvider({ children }) {
         queryClient.clear();
       },
       setSession: (session) => {
+        void queryClient.cancelQueries({ queryKey: ['auth', 'session'] });
         queryClient.setQueryData(['auth', 'session'], session);
         rememberCsrfToken(session);
       },
       logout: async () => {
+        void queryClient.cancelQueries({ queryKey: ['auth', 'session'] });
         try {
           await logout();
         } finally {

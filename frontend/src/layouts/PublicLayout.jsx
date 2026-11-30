@@ -28,6 +28,15 @@ export function PublicLayout() {
     setMenuOpen(false);
   }
 
+  function scrollToTop() {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+
+  function handleFooterClick(event) {
+    if (event.target.closest?.('a[href^="/"]')) scrollToTop();
+  }
+
   const navLinkClass = 'rounded-md px-2 py-1.5 hover:bg-slate-100';
   const footerLinkClass = 'text-slate-300 hover:text-white transition';
 
@@ -112,7 +121,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
+      <footer className="border-t border-slate-800 bg-slate-950 text-slate-300" onClick={handleFooterClick}>
         <div className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
             <div className="col-span-2 lg:col-span-1">

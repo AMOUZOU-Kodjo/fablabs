@@ -39,7 +39,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur lg:static lg:min-h-screen lg:border-b-0 lg:border-r lg:bg-white">
+      <aside className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-r lg:bg-white">
         <div className="flex items-center justify-between gap-3 p-4 lg:block lg:p-4">
           <Link to={ROUTES.home} className="block lg:px-2 lg:py-3" onClick={closeMenu}>
             <img

@@ -371,7 +371,7 @@ export const submissionsService = {
         [sub.archive_item_id, config.to]
       );
       if (config.to === 'published' || config.to === 'archived' || config.to === 'rejected') {
-        await client.query(`UPDATE submissions SET closed_at=CASE WHEN closed_at IS NULL AND $2 IN ('published','archived') THEN now() ELSE closed_at END WHERE id=$1`, [id, config.to]);
+        await client.query(`UPDATE submissions SET closed_at=CASE WHEN closed_at IS NULL AND $2::text IN ('published','archived') THEN now() ELSE closed_at END WHERE id=$1`, [id, config.to]);
       }
       await audit({ actorId: user.id, action: `submission.${action}`, entityType: 'submission', entityId: id, requestId: ctx.requestId });
       const updated = await getSubmission(client, id);

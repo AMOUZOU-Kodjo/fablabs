@@ -27,6 +27,7 @@ export function ModerationPage() {
   const eligible = useQuery({ queryKey: ['moderators', 'eligible', selectedId], queryFn: ({ signal }) => listEligibleModerators({ submissionId: selectedId }, { signal }), enabled: Boolean(selectedId) });
 
   function refresh() { qc.invalidateQueries({ queryKey: ['moderation'] }); if (selectedId) qc.invalidateQueries({ queryKey: ['submission', selectedId] }); }
+  function canDecide(sub) { return ['submitted', 'in_review', 'corrections_requested'].includes(sub?.editorialStatus); }
   function actionError(e) {
     const parts = [e.message || t('common.error')];
     if (e.code) parts.push(`(${e.code})`);
@@ -76,6 +77,7 @@ export function ModerationPage() {
           {!selectedId && <p className="text-sm text-slate-500">{t('moderation.select')}</p>}
           {selectedId && <QueryState query={detail} emptyText={t('common.empty')}>
             {(sub) => <div className="space-y-4">
+              {!['submitted', 'in_review', 'corrections_requested'].includes(sub.editorialStatus) && <Alert tone="warning">{statusLabel(sub.editorialStatus, currentLang())} — {t('moderation.decisionsClosed')}</Alert>}
               <div>
                 <h2 className="text-lg font-semibold">{sub.archiveTitle || sub.archive?.title}</h2>
                 <p className="text-sm text-slate-500">
@@ -85,9 +87,9 @@ export function ModerationPage() {
               </div>
               <Field label={t('moderation.comment')} htmlFor="decision-comment"><textarea id="decision-comment" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => decide.mutate({ decision: 'approve' })} disabled={decide.isPending || !currentVersionId}>{t('moderation.approve')}</Button>
-                <Button variant="secondary" onClick={() => decide.mutate({ decision: 'request_changes' })} disabled={decide.isPending || !comment || !currentVersionId}>{t('moderation.requestChanges')}</Button>
-                <Button variant="danger" onClick={() => decide.mutate({ decision: 'reject' })} disabled={decide.isPending || !comment || !currentVersionId}>{t('moderation.reject')}</Button>
+                <Button onClick={() => decide.mutate({ decision: 'approve' })} disabled={decide.isPending || !currentVersionId || !canDecide(sub)}>{t('moderation.approve')}</Button>
+                <Button variant="secondary" onClick={() => decide.mutate({ decision: 'request_changes' })} disabled={decide.isPending || !comment || !currentVersionId || !canDecide(sub)}>{t('moderation.requestChanges')}</Button>
+                <Button variant="danger" onClick={() => decide.mutate({ decision: 'reject' })} disabled={decide.isPending || !comment || !currentVersionId || !canDecide(sub)}>{t('moderation.reject')}</Button>
                 <Button variant="secondary" onClick={() => publish.mutate()} disabled={publish.isPending || sub.editorialStatus !== 'approved'}>{t('moderation.publish')}</Button>
               </div>
               {!currentVersionId && <p className="text-xs text-amber-700">{t('common.error')}</p>}

@@ -459,7 +459,8 @@
     "activeAssignments": "Affectations actives",
     "recommendations": "Recommandations",
     "approvals": "{{count}} / {{required}} approbations",
-    "toPublish": "Approuvé / à publier"
+    "toPublish": "Approuvé / à publier",
+    "decisionsClosed": "Décisions closes ; utilisez Publier ou Archive."
   },
   "admin": {
     "title": "Administration",

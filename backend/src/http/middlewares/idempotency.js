@@ -44,10 +44,12 @@ export function idempotent(scopeFromReq) {
 
     const originalJson = res.json.bind(res);
     res.json = (body) => {
-      pool.query(
-        `UPDATE idempotency_keys SET status='completed', response_status=$4, response_body=$5::jsonb WHERE scope=$1 AND key_hash=$2 AND actor_id IS NOT DISTINCT FROM $3`,
-        [scope, keyHash, actorId, res.statusCode, JSON.stringify(body)]
-      ).catch(() => {});
+      if (res.statusCode < 400) {
+        pool.query(
+          `UPDATE idempotency_keys SET status='completed', response_status=$4, response_body=$5::jsonb WHERE scope=$1 AND key_hash=$2 AND actor_id IS NOT DISTINCT FROM $3`,
+          [scope, keyHash, actorId, res.statusCode, JSON.stringify(body)]
+        ).catch(() => {});
+      }
       return originalJson(body);
     };
     next();

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler } from '../../../shared/utils/async-handler.js';
 import { requireAuth } from '../../middlewares/require-auth.js';
@@ -38,6 +38,17 @@ r.post('/upload-intents', requireAuth, idempotent((req) => `files:intent:${req.u
   const intent = await storageService.createIntent({ provider, storageKey, mimeType, byteSize });
   await audit({ actorId: req.user.id, action: 'file.upload_intent', entityType: 'file', entityId: file.id, requestId: req.requestId, details: { provider, configured: intent.configured } });
   return created(res, { fileId: file.id, ...intent }, withRequestMeta(req));
+}));
+
+r.put('/:id/upload', requireAuth, express.raw({ type: () => true, limit: env.MAX_UPLOAD_BYTES }), validate({ params: z.object({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) }) }), asyncHandler(async (req, res) => {
+  const { rows } = await pool.query(`SELECT * FROM files WHERE id=$1 AND uploaded_by=$2 AND deleted_at IS NULL`, [req.params.id, req.user.id]);
+  if (!rows[0]) throw new AppError('NOT_FOUND');
+  const file = rows[0];
+  if (!Buffer.isBuffer(req.body) || req.body.length !== Number(file.byte_size)) throw new AppError('SIZE_MISMATCH');
+  if (file.storage_provider !== 'r2') throw new AppError('VALIDATION_ERROR', [{ field: 'provider', issue: 'unsupported' }]);
+  const result = await storageService.uploadObject(file, req.body, req.get('Content-Type'));
+  await audit({ actorId: req.user.id, action: 'file.upload', entityType: 'file', entityId: file.id, requestId: req.requestId, details: { provider: file.storage_provider } });
+  return ok(res, { stored: result.stored, etag: result.etag }, withRequestMeta(req));
 }));
 
 r.post('/:id/complete', requireAuth, validate({ params: z.object({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) }), body: completeSchema }), asyncHandler(async (req, res) => {

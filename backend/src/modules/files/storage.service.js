@@ -103,6 +103,13 @@ export const storageService = {
     return { provider: 'cloudinary', method: 'POST', uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, fields: { timestamp, signature, api_key: apiKey, public_id: storageKey }, publicUrl: cloudinaryPublicUrl(storageKey), expiresAt, storageKey, maxBytes: byteSize, configured: true };
   },
 
+  async uploadObject(file, payload, mimeType) {
+    if (!hasR2()) throw new AppError('SERVICE_UNAVAILABLE');
+    const response = await fetch(r2SignedUrl('PUT', file.storage_key, 900), { method: 'PUT', body: payload, headers: { 'Content-Type': mimeType || file.mime_type || 'application/octet-stream' } });
+    if (!response.ok) throw new AppError('SERVICE_UNAVAILABLE');
+    return { stored: true, etag: response.headers.get('etag') };
+  },
+
   async verifyCompletion({ file, body }) {
     if (body?.sha256 && !/^[a-f0-9]{64}$/i.test(body.sha256)) throw new AppError('VALIDATION_ERROR', [{ field: 'sha256', issue: 'invalid' }]);
     const provider = file.storage_provider;

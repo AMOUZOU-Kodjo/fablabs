@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Badge, Button, Field, Input } from '../../components/common/index.js';
-import { createUploadIntent, completeUpload } from '../../api/files.js';
+import { createUploadIntent, completeUpload, uploadFile } from '../../api/files.js';
 import { createSubmission } from '../../api/submissions.js';
 import { ROUTES, submissionPath } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
@@ -78,24 +78,22 @@ export function SubmitPage() {
       const intent = await createUploadIntent({ purpose: 'archive_document', originalFilename: file.name, mimeType: file.type || 'application/octet-stream', byteSize: file.size });
       const payload = intent?.data || intent || {};
       const fileId = payload.fileId;
-      const uploadUrl = payload.uploadUrl;
-      const method = payload.method || 'PUT';
-      if (!fileId || !uploadUrl) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
+      if (!fileId) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
 
-      const headers = payload.headers || (payload.fields ? undefined : { 'Content-Type': file.type || 'application/octet-stream' });
-      let uploadRes;
-      if (payload.fields && method.toUpperCase() === 'POST') {
-        const fd = new FormData();
-        Object.entries(payload.fields).forEach(([k, v]) => fd.append(k, v));
-        fd.append('file', file);
-        uploadRes = await fetch(uploadUrl, { method: 'POST', body: fd });
+      let uploadResult;
+      if (payload.provider === 'r2') {
+        uploadResult = await uploadFile(fileId, file, file.type || 'application/octet-stream');
       } else {
-        uploadRes = await fetch(uploadUrl, { method, body: file, headers });
+        if (!payload.uploadUrl) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
+        const fd = new FormData();
+        Object.entries(payload.fields || {}).forEach(([k, v]) => fd.append(k, v));
+        fd.append('file', file);
+        const uploadRes = await fetch(payload.uploadUrl, { method: 'POST', body: fd });
+        if (!uploadRes.ok) throw new ApiError({ status: uploadRes.status, code: 'UPLOAD_FAILED', message: t('submit.uploadError') });
+        try { uploadResult = await uploadRes.json(); } catch { uploadResult = null; }
       }
-      if (!uploadRes.ok) throw new ApiError({ status: uploadRes.status, code: 'UPLOAD_FAILED', message: t('submit.uploadError') });
 
-      let providerPayload;
-      try { providerPayload = await uploadRes.json(); } catch { providerPayload = null; }
+      const providerPayload = uploadResult?.data || uploadResult || null;
       const publicUrl = providerPayload?.secure_url || providerPayload?.url || payload.publicUrl;
       await completeUpload(fileId, { sha256, publicUrl, providerPayload: providerPayload && typeof providerPayload === 'object' ? providerPayload : undefined });
       const nextFile = { fileId, name: file.name, size: file.size };

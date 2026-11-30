@@ -39,7 +39,7 @@ function bodyHeaders(body, headers) {
 }
 
 function bodyPayload(body) {
-  if (body == null || body instanceof FormData || typeof body === 'string') return body;
+  if (body == null || body instanceof FormData || body instanceof Blob || typeof body === 'string') return body;
   return JSON.stringify(body);
 }
 
@@ -112,5 +112,6 @@ export const api = {
   get: (path, options) => request(path, { ...options, method: 'GET' }),
   post: (path, body, options) => request(path, { ...options, method: 'POST', body }),
   patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
+  put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
   delete: (path, options) => request(path, { ...options, method: 'DELETE' }),
 };

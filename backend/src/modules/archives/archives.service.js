@@ -186,10 +186,9 @@ export const archivesService = {
       ) t ON true
       LEFT JOIN LATERAL (
         SELECT COALESCE(f.public_url, '/api/v1/files/' || f.id::text || '/download') AS public_url FROM archive_item_files af JOIN files f ON f.id=af.file_id
-        WHERE af.archive_item_id=a.id AND af.role='thumbnail' AND f.deleted_at IS NULL
-
-            AND f.scan_status='clean'
-        ORDER BY af.added_at DESC LIMIT 1
+        WHERE af.archive_item_id=a.id AND f.deleted_at IS NULL AND f.scan_status='clean'
+          AND f.mime_type LIKE 'image/%'
+        ORDER BY (af.role='thumbnail') DESC, (af.role='main') DESC, af.added_at DESC LIMIT 1
       ) th ON true`;
     const whereSql = `WHERE ${where.join(' AND ')}`;
     const count = await pool.query(`SELECT COUNT(*)::int AS total ${base} ${whereSql}`, params);
@@ -228,12 +227,13 @@ export const archivesService = {
          SELECT title,summary,body,tags,lang FROM archive_item_translations tr WHERE tr.archive_item_id=a.id
          ORDER BY (tr.lang=$2) DESC, (tr.lang='fr') DESC, tr.lang ASC LIMIT 1
        ) t ON true
-       LEFT JOIN LATERAL (
-         SELECT f.public_url FROM archive_item_files af JOIN files f ON f.id=af.file_id
-         WHERE af.archive_item_id=a.id AND af.role='thumbnail' AND f.deleted_at IS NULL
-           AND f.access_class='public' AND f.scan_status='clean'
-         ORDER BY af.added_at DESC LIMIT 1
-       ) th ON true
+        LEFT JOIN LATERAL (
+          SELECT COALESCE(f.public_url, '/api/v1/files/' || f.id::text || '/download') AS public_url
+          FROM archive_item_files af JOIN files f ON f.id=af.file_id
+          WHERE af.archive_item_id=a.id AND f.deleted_at IS NULL AND f.scan_status='clean'
+            AND f.mime_type LIKE 'image/%'
+          ORDER BY (af.role='thumbnail') DESC, (af.role='main') DESC, af.added_at DESC LIMIT 1
+        ) th ON true
        WHERE a.id=$1 AND a.deleted_at IS NULL`,
       [id, l]
     );

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
@@ -38,6 +38,14 @@ describe('ArchiveDetailPage', () => {
                 scanStatus: 'clean',
                 downloadUrl: '/api/v1/files/clean-file/download',
               },
+              {
+                id: 'photo-file',
+                originalFilename: 'photo.jpg',
+                mimeType: 'image/jpeg',
+                byteSize: 2048,
+                scanStatus: 'clean',
+                downloadUrl: '/api/v1/files/photo-file/download',
+              },
               { id: 'infected-file', originalFilename: 'virus.pdf', scanStatus: 'infected' },
             ],
             publicationAuthorization: {
@@ -61,11 +69,14 @@ describe('ArchiveDetailPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: /guide fablab/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /télécharger/i })).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: /télécharger/i })[0]).toHaveAttribute(
       'href',
       '/api/v1/files/clean-file/download',
     );
     expect(screen.queryByText(/virus.pdf/i)).not.toBeInTheDocument();
     expect(screen.getByText(/cc-by/i)).toBeInTheDocument();
+    const photo = screen.getByAltText('photo.jpg');
+    expect(photo).toHaveAttribute('src', expect.stringContaining('/files/photo-file/download'));
+    expect(within(photo.closest('li')).getByText('photo.jpg')).toBeInTheDocument();
   });
 });

@@ -5,21 +5,20 @@ export async function canAccessFile(user, fileId) {
   const { rows } = await pool.query(`SELECT * FROM files WHERE id=$1 AND deleted_at IS NULL`, [fileId]);
   if (!rows[0]) return { ok: false, file: null };
   const f = rows[0];
-  if (f.access_class === 'public' && f.scan_status === 'clean') return { ok: true, file: f };
+  if (f.scan_status === 'clean' && f.access_class === 'public') return { ok: true, file: f };
+  if (f.scan_status === 'clean') {
+    const { rows: attached } = await pool.query(
+      `SELECT ai.id FROM archive_item_files af JOIN archive_items ai ON ai.id=af.archive_item_id
+       WHERE af.file_id=$1 AND ai.editorial_status='published' AND ai.visibility='public' AND ai.sensitivity='public' LIMIT 1`,
+      [fileId]
+    );
+    if (attached[0]) return { ok: true, file: f };
+  }
   if (!user) return { ok: false, file: f };
   if (f.uploaded_by === user.id) return { ok: true, file: f };
   const { rows: roles } = await pool.query(`SELECT r.code FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=$1`, [user.id]);
   const codes = new Set(roles.map((r) => r.code));
   if (codes.has('superadmin') || codes.has('admin') || [...codes].some((c) => c.startsWith('moderator') || c.startsWith('national_'))) return { ok: true, file: f };
-  // org/context access: allow if file attached to archive item user can read
-  const { rows: attached } = await pool.query(
-    `SELECT ai.* FROM archive_item_files af JOIN archive_items ai ON ai.id=af.archive_item_id WHERE af.file_id=$1 LIMIT 1`,
-    [fileId]
-  );
-  if (attached[0]) {
-    const ai = attached[0];
-    if (ai.editorial_status === 'published' && ai.visibility === 'public' && ai.sensitivity === 'public') return { ok: true, file: f };
-  }
   return { ok: false, file: f };
 }
 

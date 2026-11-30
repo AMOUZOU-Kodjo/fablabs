@@ -1,8 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../common/Badge.jsx';
+import { API_BASE_URL } from '../../constants/config.js';
 import { archivePath } from '../../constants/routes.js';
 import { formatDate } from '../../utils/date.js';
+
+function thumbnailUrl(value) {
+  if (!value) return '';
+  if (/^https?:\/\//.test(value)) return value;
+  if (value.startsWith('/api/v1/')) return `${API_BASE_URL}${value.slice('/api/v1'.length)}`;
+  return value;
+}
 
 export function ArchiveCard({ archive, lang }) {
   const { t } = useTranslation();
@@ -10,7 +18,7 @@ export function ArchiveCard({ archive, lang }) {
     <article className="flex gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       {archive.thumbnailUrl ? (
         <img
-          src={archive.thumbnailUrl}
+          src={thumbnailUrl(archive.thumbnailUrl)}
           alt=""
           loading="lazy"
           className="h-24 w-32 shrink-0 rounded-md object-cover"

@@ -5,7 +5,8 @@ import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { Skeleton } from '../../components/common/Skeleton.jsx';
-import { ROUTES } from '../../constants/routes.js';
+import { API_BASE_URL } from '../../constants/config.js';
+import { ROUTES, organizationPath } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { usePublicDetail } from '../../hooks/usePublicQuery.js';
 import { currentLang, formatDate } from '../../utils/date.js';
@@ -24,6 +25,13 @@ const SPECIALIZED_LABELS = {
 };
 
 const DATE_KEYS = new Set(['startedOn', 'endedOn', 'startsAt', 'endsAt', 'documentDate']);
+
+function fileUrl(value) {
+  if (!value) return '';
+  if (/^https?:\/\//.test(value)) return value;
+  if (value.startsWith('/api/v1/')) return `${API_BASE_URL}${value.slice('/api/v1'.length)}`;
+  return value;
+}
 
 function formatSpecializedValue(key, value, lang) {
   if (value === null || value === undefined || value === '') return '';
@@ -107,6 +115,12 @@ export function ArchiveDetailPage() {
   const files = Array.isArray(data.files)
     ? data.files.filter((file) => file?.scanStatus === 'clean')
     : [];
+  const imageFiles = files.filter((file) => String(file.mimeType || '').startsWith('image/'));
+  const previewFile = imageFiles.find((file) => file.role === 'thumbnail')
+    || imageFiles.find((file) => file.role === 'main')
+    || imageFiles[0]
+    || null;
+  const previewUrl = fileUrl(data.thumbnailUrl || (previewFile && (previewFile.downloadUrl || `/api/v1/files/${previewFile.id}/download`)));
   const authorization = data.publicationAuthorization || null;
   const status = ['validated', 'claimed', 'contested'].includes(data.officialStatus)
     ? data.officialStatus
@@ -173,6 +187,13 @@ export function ArchiveDetailPage() {
       <header className="rounded-lg border border-slate-200 bg-white p-6">
         <h1 className="text-3xl font-semibold tracking-tight text-slate-950">{title}</h1>
         {summary && <p className="mt-3 text-slate-600">{summary}</p>}
+        {previewUrl && (
+          <img
+            src={previewUrl}
+            alt={title}
+            className="mt-5 max-h-96 w-full rounded-lg object-cover"
+          />
+        )}
         <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <dt className="text-xs uppercase tracking-wide text-slate-500">{t('filters.type')}</dt>
@@ -196,7 +217,18 @@ export function ArchiveDetailPage() {
             <dt className="text-xs uppercase tracking-wide text-slate-500">
               {t('archives.organization')}
             </dt>
-            <dd className="mt-1 text-sm text-slate-800">{data.organization?.name || '—'}</dd>
+            <dd className="mt-1 text-sm text-slate-800">
+              {data.organization?.id ? (
+                <Link
+                  to={organizationPath(data.organization.id)}
+                  className="text-blue-700 hover:underline"
+                >
+                  {data.organization.name || '—'}
+                </Link>
+              ) : (
+                data.organization?.name || '—'
+              )}
+            </dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-slate-500">
@@ -257,7 +289,14 @@ export function ArchiveDetailPage() {
           <ul className="mt-4 divide-y divide-slate-200">
             {files.map((file) => (
               <li key={file.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
+                {String(file.mimeType || '').startsWith('image/') && (
+                  <img
+                    src={fileUrl(file.downloadUrl || `/api/v1/files/${file.id}/download`)}
+                    alt={file.originalFilename || ''}
+                    className="h-16 w-16 rounded-md object-cover"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-900">
                     {file.originalFilename}
                   </p>

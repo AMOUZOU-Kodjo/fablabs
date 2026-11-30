@@ -303,10 +303,16 @@ test('download public autorise les fichiers publics clean et masque les autres',
   assert.equal(publicDownload.status, 302);
   assert.match(publicDownload.headers.get('location'), /X-Amz-Signature=/);
 
-  queue({ rows: [{ ...file, access_class: 'private' }] });
+  const privateFile = { ...file, access_class: 'private' };
+  queue({ rows: [privateFile] }, { rows: [] });
   const privateDownload = await get(`/files/${FILE_ID}/download`);
   assert.equal(privateDownload.status, 404);
-  assert.equal(globalThis.__poolCalls.length, 1);
+  assert.equal(globalThis.__poolCalls.length, 2);
+
+  queue({ rows: [privateFile] }, { rows: [{ id: ARCHIVE_ID }] }, { rows: [] });
+  const attachedDownload = await get(`/files/${FILE_ID}/download`, {}, { redirect: 'manual' });
+  assert.equal(attachedDownload.status, 302);
+  assert.match(attachedDownload.headers.get('location'), /X-Amz-Signature=/);
 
   queue();
   assert.equal((await get(`/files/${FILE_ID}`)).status, 401);

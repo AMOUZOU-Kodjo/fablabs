@@ -6,7 +6,8 @@ import { QueryState } from '../../components/public/QueryState.jsx';
 import { listModerationQueue, listEligibleModerators } from '../../api/moderation.js';
 import { getSubmission, decideSubmission, publishSubmission, listSubmissionAssignments, createSubmissionAssignment, listSubmissionRecommendations, generateSubmissionRecommendations } from '../../api/submissions.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
-import { formatDateTime } from '../../utils/date.js';
+import { statusLabel, statusTone } from '../../constants/statuses.js';
+import { currentLang, formatDateTime } from '../../utils/date.js';
 
 export function ModerationPage() {
   const { t } = useTranslation();
@@ -16,7 +17,7 @@ export function ModerationPage() {
   const [comment, setComment] = useState('');
   const [assignModeratorId, setAssignModeratorId] = useState('');
   const [justification, setJustification] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   useDocumentMeta(t('moderation.title'), t('moderation.description'));
 
   const queue = useQuery({ queryKey: ['moderation', 'queue', filters], queryFn: ({ signal }) => listModerationQueue(filters, { signal }) });
@@ -26,16 +27,23 @@ export function ModerationPage() {
   const eligible = useQuery({ queryKey: ['moderators', 'eligible', selectedId], queryFn: ({ signal }) => listEligibleModerators({ submissionId: selectedId }, { signal }), enabled: Boolean(selectedId) });
 
   function refresh() { qc.invalidateQueries({ queryKey: ['moderation'] }); if (selectedId) qc.invalidateQueries({ queryKey: ['submission', selectedId] }); }
+  function actionError(e) {
+    const parts = [e.message || t('common.error')];
+    if (e.code) parts.push(`(${e.code})`);
+    if (e.requestId) parts.push(`${t('common.requestId')}: ${e.requestId}`);
+    setError(parts.join(' '));
+  }
   const selected = detail.data?.data;
+  const statusOptions = ['submitted', 'in_review', 'corrections_requested', 'approved'];
   const currentVersionId = selected?.currentVersionId || selected?.currentVersion?.id;
   const decide = useMutation({
     mutationFn: ({ decision }) => decideSubmission(selectedId, { decision, comment: comment || undefined, contentVersionId: currentVersionId }),
-    onSuccess: () => { setComment(''); refresh(); },
-    onError: (e) => setError(e.message),
+    onSuccess: () => { setComment(''); setError(null); refresh(); },
+    onError: actionError,
   });
-  const publish = useMutation({ mutationFn: () => publishSubmission(selectedId, {}), onSuccess: refresh, onError: (e) => setError(e.message) });
-  const assign = useMutation({ mutationFn: () => createSubmissionAssignment(selectedId, { moderatorId: assignModeratorId, assignmentKind: 'manual', justification }), onSuccess: () => { setJustification(''); refresh(); }, onError: (e) => setError(e.message) });
-  const generateRecs = useMutation({ mutationFn: () => generateSubmissionRecommendations(selectedId, {}), onSuccess: refresh, onError: (e) => setError(e.message) });
+  const publish = useMutation({ mutationFn: () => publishSubmission(selectedId, {}), onSuccess: () => { setError(null); refresh(); }, onError: actionError });
+  const assign = useMutation({ mutationFn: () => createSubmissionAssignment(selectedId, { moderatorId: assignModeratorId, assignmentKind: 'manual', justification }), onSuccess: () => { setJustification(''); setError(null); refresh(); }, onError: actionError });
+  const generateRecs = useMutation({ mutationFn: () => generateSubmissionRecommendations(selectedId, {}), onSuccess: () => { setError(null); refresh(); }, onError: actionError });
 
   return (
     <div className="space-y-6">
@@ -47,13 +55,19 @@ export function ModerationPage() {
             <select className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={filters.assignment} onChange={(e) => setFilters({ ...filters, assignment: e.target.value })}>
               <option value="assigned">{t('moderation.assigned')}</option><option value="unassigned">{t('moderation.unassigned')}</option><option value="all">{t('common.all')}</option>
             </select>
-            <Input placeholder={t('contributions.status')} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} />
+            <select className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+              <option value="">{t('moderation.toPublish')}</option>
+              {statusOptions.map((status) => <option key={status} value={status}>{statusLabel(status, currentLang())}</option>)}
+            </select>
           </div>
           <QueryState query={queue} emptyText={t('moderation.empty')}>
             {(items) => <ul className="space-y-2">{items.map((item) => (
-              <li key={item.id}><button type="button" className={`w-full rounded-lg border p-3 text-left ${selectedId===item.id?'border-blue-500 bg-blue-50':'border-slate-200 bg-white'}`} onClick={() => { setSelectedId(item.id); setError(''); }}>
+              <li key={item.id}><button type="button" className={`w-full rounded-lg border p-3 text-left ${selectedId===item.id?'border-blue-500 bg-blue-50':'border-slate-200 bg-white'}`} onClick={() => { setSelectedId(item.id); setError(null); }}>
                 <div className="flex items-center justify-between gap-2"><span className="font-medium">{item.archiveTitle || item.archive?.title || item.id}</span><Badge tone={item.slaStatus==='overdue'?'danger':item.slaStatus==='at_risk'?'warning':'neutral'}>{item.slaStatus || '-'}</Badge></div>
-                <div className="mt-1 text-xs text-slate-500">{item.editorialStatus} · {formatDateTime(item.submittedAt)}</div>
+                <div className="mt-1 text-xs text-slate-500">
+                  <Badge tone={statusTone(item.editorialStatus)}>{statusLabel(item.editorialStatus, currentLang())}</Badge>
+                  {' '}· {formatDateTime(item.submittedAt)}
+                </div>
               </button></li>
             ))}</ul>}
           </QueryState>
@@ -62,7 +76,13 @@ export function ModerationPage() {
           {!selectedId && <p className="text-sm text-slate-500">{t('moderation.select')}</p>}
           {selectedId && <QueryState query={detail} emptyText={t('common.empty')}>
             {(sub) => <div className="space-y-4">
-              <div><h2 className="text-lg font-semibold">{sub.archiveTitle || sub.archive?.title}</h2><p className="text-sm text-slate-500">{sub.editorialStatus} · {t('moderation.approvals', { count: sub.approvedCount || 0, required: sub.requiredApprovals || 1 })}</p></div>
+              <div>
+                <h2 className="text-lg font-semibold">{sub.archiveTitle || sub.archive?.title}</h2>
+                <p className="text-sm text-slate-500">
+                  <Badge tone={statusTone(sub.editorialStatus)}>{statusLabel(sub.editorialStatus, currentLang())}</Badge>
+                  {' '}· {t('moderation.approvals', { count: sub.approvedCount || 0, required: sub.requiredApprovals || 1 })}
+                </p>
+              </div>
               <Field label={t('moderation.comment')} htmlFor="decision-comment"><textarea id="decision-comment" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => decide.mutate({ decision: 'approve' })} disabled={decide.isPending || !currentVersionId}>{t('moderation.approve')}</Button>

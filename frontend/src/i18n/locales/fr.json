@@ -458,7 +458,8 @@
     "recommend": "Générer recommandations",
     "activeAssignments": "Affectations actives",
     "recommendations": "Recommandations",
-    "approvals": "{{count}} / {{required}} approbations"
+    "approvals": "{{count}} / {{required}} approbations",
+    "toPublish": "Approuvé / à publier"
   },
   "admin": {
     "title": "Administration",

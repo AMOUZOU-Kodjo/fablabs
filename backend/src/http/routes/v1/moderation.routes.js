@@ -16,7 +16,7 @@ const r = Router();
 
 r.get('/queue', requireAuth, validate({ query: z.object({
   assignment: z.enum(['assigned', 'unassigned', 'all']).optional(),
-  status: z.string().optional(),
+  status: z.enum(['submitted','in_review','corrections_requested','approved']).optional(),
   type: z.string().optional(),
   region: z.string().optional(),
   slaState: z.enum(['on_track', 'at_risk', 'overdue', 'suspended']).optional(),
@@ -28,7 +28,7 @@ r.get('/queue', requireAuth, validate({ query: z.object({
   await authorizationService.assert(req.user.id, permission, { context: req });
   const pg = parsePagination(req.query);
   const args = [];
-  const where = [`s.editorial_status IN ('submitted','in_review','corrections_requested')`];
+  const where = [`s.editorial_status IN ('submitted','in_review','corrections_requested','approved')`];
   if (assignment === 'assigned') {
     args.push(req.user.id);
     where.push(`EXISTS (SELECT 1 FROM review_assignments ra WHERE ra.submission_id=s.id AND ra.moderator_id=$${args.length} AND ra.status='active')`);

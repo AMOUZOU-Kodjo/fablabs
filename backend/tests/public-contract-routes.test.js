@@ -302,6 +302,7 @@ test('download public autorise les fichiers publics clean et masque les autres',
   const publicDownload = await get(`/files/${FILE_ID}/download`, {}, { redirect: 'manual' });
   assert.equal(publicDownload.status, 302);
   assert.match(publicDownload.headers.get('location'), /X-Amz-Signature=/);
+  assert.equal(publicDownload.headers.get('cross-origin-resource-policy'), 'cross-origin');
 
   const privateFile = { ...file, access_class: 'private' };
   queue({ rows: [privateFile] }, { rows: [] });

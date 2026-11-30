@@ -350,7 +350,14 @@
     "noHistory": "No history available.",
     "back": "Back to contributions",
     "correct": "Submit a correction",
-    "sla": "Due date"
+    "sla": "Due date",
+    "actions": "Actions",
+    "withdraw": "Withdraw publication",
+    "withdrawTitle": "Withdraw publication",
+    "withdrawHelp": "This removes the archive from public view and returns it to pending. You can submit a correction to publish it again.",
+    "withdrawReason": "Reason (optional)",
+    "withdrawConfirm": "Confirm withdrawal",
+    "withdrawn": "Publication withdrawn."
   },
   "corrections": {
     "title": "Submit a correction",
@@ -392,7 +399,39 @@
     "empty": "No organization linked to your account.",
     "role": "Role",
     "representative": "Representative",
-    "verificationStatus": "Verification status"
+    "verificationStatus": "Verification status",
+    "create": "Create an organization",
+    "edit": "Edit"
+  },
+  "organizationForm": {
+    "newTitle": "Create an organization",
+    "editTitle": "Edit organization",
+    "description": "Enter public information and add a logo.",
+    "orgType": "Organization type",
+    "nameFr": "Name (French)",
+    "descriptionFr": "Description (French)",
+    "nameEn": "Name (English, optional)",
+    "descriptionEn": "Description (English, optional)",
+    "website": "Website",
+    "emailPublic": "Public email",
+    "phonePublic": "Public phone",
+    "logo": "Logo",
+    "logoHelp": "PNG, JPEG, or WebP. The logo is checked before publication.",
+    "logoUploaded": "Logo uploaded.",
+    "invalidLogoType": "Choose a PNG, JPEG, or WebP image.",
+    "emailNotVerified": "Your email must be verified before managing an organization.",
+    "created": "Organization created.",
+    "updated": "Organization updated.",
+    "notFound": "Organization not found or access denied."
+  },
+  "organizationTypes": {
+    "fablab": "FabLab",
+    "school": "School",
+    "training": "Training center",
+    "ngo": "NGO",
+    "company": "Company",
+    "public_institution": "Public institution",
+    "other": "Other"
   },
   "errors": {
     "forbidden": {

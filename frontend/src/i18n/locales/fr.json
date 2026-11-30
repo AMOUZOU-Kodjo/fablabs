@@ -350,7 +350,14 @@
     "noHistory": "Aucun historique disponible.",
     "back": "Retour aux contributions",
     "correct": "Soumettre une correction",
-    "sla": "Échéance"
+    "sla": "Échéance",
+    "actions": "Actions",
+    "withdraw": "Retirer la publication",
+    "withdrawTitle": "Retirer la publication",
+    "withdrawHelp": "Cette action retire l’archive du public et la remet en attente. Vous pourrez soumettre une correction pour la publier à nouveau.",
+    "withdrawReason": "Motif (facultatif)",
+    "withdrawConfirm": "Confirmer le retrait",
+    "withdrawn": "Publication retirée."
   },
   "corrections": {
     "title": "Soumettre une correction",
@@ -392,7 +399,39 @@
     "empty": "Aucune organisation associée à votre compte.",
     "role": "Rôle",
     "representative": "Représentant",
-    "verificationStatus": "Statut de vérification"
+    "verificationStatus": "Statut de vérification",
+    "create": "Créer une organisation",
+    "edit": "Modifier"
+  },
+  "organizationForm": {
+    "newTitle": "Créer une organisation",
+    "editTitle": "Modifier l’organisation",
+    "description": "Renseignez les informations publiques et ajoutez un logo.",
+    "orgType": "Type de structure",
+    "nameFr": "Nom (français)",
+    "descriptionFr": "Description (français)",
+    "nameEn": "Nom (anglais, facultatif)",
+    "descriptionEn": "Description (anglaise, facultative)",
+    "website": "Site web",
+    "emailPublic": "E-mail public",
+    "phonePublic": "Téléphone public",
+    "logo": "Logo",
+    "logoHelp": "PNG, JPEG ou WebP. Le logo sera vérifié avant publication.",
+    "logoUploaded": "Logo téléversé.",
+    "invalidLogoType": "Choisissez une image PNG, JPEG ou WebP.",
+    "emailNotVerified": "Votre e-mail doit être vérifié avant de gérer une organisation.",
+    "created": "Organisation créée.",
+    "updated": "Organisation mise à jour.",
+    "notFound": "Organisation introuvable ou accès refusé."
+  },
+  "organizationTypes": {
+    "fablab": "FabLab",
+    "school": "Établissement scolaire",
+    "training": "Centre de formation",
+    "ngo": "ONG",
+    "company": "Entreprise",
+    "public_institution": "Institution publique",
+    "other": "Autre"
   },
   "errors": {
     "forbidden": {

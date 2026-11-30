@@ -2,6 +2,7 @@ import { pool } from '../../db/pool.js';
 import { withTransaction } from '../../db/transaction.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { pickLang } from '../../shared/utils/lang.js';
+import { randomToken } from '../../shared/utils/crypto.js';
 
 const ORG_SORTS = {
   name: 'ot.name',
@@ -66,49 +67,24 @@ export const organizationsService = {
   },
 
   async getById(id, lang, acceptLanguage) {
-    const l = pickLang(lang, acceptLanguage).lang;
-    const { rows } = await pool.query(
-      `SELECT o.*, r.id as region_id, r.code as region_code, r.name_fr as region_name_fr, r.name_en as region_name_en,
-              l.address_line, l.city, l.postal_code, l.latitude, l.longitude
-       FROM organizations o
-       LEFT JOIN locations l ON l.id=o.location_id
-       LEFT JOIN regions r ON r.id=l.region_id
-       WHERE o.id=$1 AND o.deleted_at IS NULL AND o.is_published=true`,
-      [id]
-    );
-    if (!rows[0]) throw new AppError('NOT_FOUND');
-    const org = rows[0];
-    const tRes = await pool.query(`SELECT lang,name,description FROM organization_translations WHERE organization_id=$1`, [id]);
-    const chosen = pickTranslation(tRes.rows, l);
-    const resolvedLang = chosen?.lang || l;
-    return {
-      id: org.id, slug: org.slug, orgType: org.org_type, name: chosen?.name || org.slug,
-      description: chosen?.description ?? null,
-      logoUrl: org.logo_url, verificationStatus: org.verification_status, isPublished: org.is_published,
-      website: org.website, emailPublic: org.email_public, phonePublic: org.phone_public,
-      region: org.region_id ? { id: org.region_id, code: org.region_code, name: l === 'en' ? (org.region_name_en || org.region_name_fr) : org.region_name_fr } : null,
-      location: org.location_id ? { addressLine: org.address_line, city: org.city, postalCode: org.postal_code, latitude: numberOrNull(org.latitude), longitude: numberOrNull(org.longitude) } : null,
-      translations: tRes.rows.map((t) => ({ lang: t.lang, name: t.name, description: t.description })),
-      verificationExpiresAt: org.verification_expires_at,
-      resolvedLang, translationFallback: chosen ? chosen.lang !== l : false,
-    };
+    return loadDetail(pool, id, lang, acceptLanguage, true);
+  },
+
+  async getForEdit(user, id, lang, acceptLanguage) {
+    await assertOrgManager(pool, user.id, id);
+    return loadDetail(pool, id, lang, acceptLanguage, false);
   },
 
   async create(user, body) {
     return withTransaction(async (client) => {
       let locationId = null;
-      if (body.location?.regionId) {
-        const loc = await client.query(
-          `INSERT INTO locations (region_id,address_line,city,postal_code,latitude,longitude) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-          [body.location.regionId, body.location.addressLine || null, body.location.city || null, body.location.postalCode || null, body.location.latitude ?? null, body.location.longitude ?? null]
-        );
-        locationId = loc.rows[0].id;
-      }
-      const slug = body.slug || slugify(body.translations?.[0]?.name || `org-${Date.now()}`);
+      if (body.location?.regionId) locationId = await createLocation(client, body.location);
+      const logoUrl = await resolveLogoUrl(client, user.id, body.logoFileId);
+      const slug = body.slug || `${slugify(body.translations?.[0]?.name || 'organisation')}-${randomToken(3)}`;
       const { rows } = await client.query(
-        `INSERT INTO organizations (slug, org_type, location_id, website, email_public, phone_public, is_published)
-         VALUES ($1,$2,$3,$4,$5,$6,false) RETURNING *`,
-        [slug, body.orgType, locationId, body.website || null, body.emailPublic || null, body.phonePublic || null]
+        `INSERT INTO organizations (slug, org_type, location_id, website, email_public, phone_public, logo_url, is_published)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,false) RETURNING *`,
+        [slug, body.orgType, locationId, body.website || null, body.emailPublic || null, body.phonePublic || null, logoUrl]
       );
       const org = rows[0];
       for (const t of body.translations || []) {
@@ -118,7 +94,7 @@ export const organizationsService = {
         `INSERT INTO organization_memberships (organization_id,user_id,member_role,is_representative,status,joined_at) VALUES ($1,$2,'owner',true,'active',now())`,
         [org.id, user.id]
       );
-      return this.getById(org.id, 'fr');
+      return loadDetail(client, org.id, 'fr', null, false);
     });
   },
 
@@ -130,6 +106,14 @@ export const organizationsService = {
       for (const [k, col] of [['orgType','org_type'],['website','website'],['emailPublic','email_public'],['phonePublic','phone_public']]) {
         if (body[k] !== undefined) { fields.push(`${col}=$${i++}`); values.push(body[k]); }
       }
+      if (body.location !== undefined) {
+        const locationId = body.location ? await createLocation(client, body.location) : null;
+        fields.push(`location_id=$${i++}`); values.push(locationId);
+      }
+      if (body.logoFileId !== undefined) {
+        const logoUrl = body.logoFileId ? await resolveLogoUrl(client, user.id, body.logoFileId) : null;
+        fields.push(`logo_url=$${i++}`); values.push(logoUrl);
+      }
       if (fields.length) await client.query(`UPDATE organizations SET ${fields.join(', ')}, updated_at=now() WHERE id=$1`, values);
       if (body.translations) {
         for (const t of body.translations) {
@@ -140,7 +124,7 @@ export const organizationsService = {
           );
         }
       }
-      return this.getById(id, 'fr');
+      return loadDetail(client, id, 'fr', null, false);
     });
   },
 
@@ -234,6 +218,53 @@ async function getOrgOr404(client, id) {
   const { rows } = await client.query(`SELECT * FROM organizations WHERE id=$1 AND deleted_at IS NULL`, [id]);
   if (!rows[0]) throw new AppError('NOT_FOUND');
   return rows[0];
+}
+
+async function createLocation(client, location) {
+  const { rows } = await client.query(
+    `INSERT INTO locations (region_id,address_line,city,postal_code,latitude,longitude) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+    [location.regionId, location.addressLine || null, location.city || null, location.postalCode || null, location.latitude ?? null, location.longitude ?? null]
+  );
+  return rows[0].id;
+}
+
+async function resolveLogoUrl(client, userId, fileId) {
+  if (!fileId) return null;
+  const { rows } = await client.query(
+    `SELECT id, public_url FROM files WHERE id=$1 AND uploaded_by=$2 AND purpose='organization_logo' AND scan_status='clean' AND deleted_at IS NULL`,
+    [fileId, userId]
+  );
+  if (!rows[0]) throw new AppError('FILE_NOT_CLEAN');
+  return rows[0].public_url || `/api/v1/files/${rows[0].id}/download`;
+}
+
+async function loadDetail(db, id, lang, acceptLanguage, requirePublished) {
+  const l = pickLang(lang, acceptLanguage).lang;
+  const { rows } = await db.query(
+    `SELECT o.*, r.id as region_id, r.code as region_code, r.name_fr as region_name_fr, r.name_en as region_name_en,
+            l.address_line, l.city, l.postal_code, l.latitude, l.longitude
+     FROM organizations o
+     LEFT JOIN locations l ON l.id=o.location_id
+     LEFT JOIN regions r ON r.id=l.region_id
+     WHERE o.id=$1 AND o.deleted_at IS NULL ${requirePublished ? 'AND o.is_published=true' : ''}`,
+    [id]
+  );
+  if (!rows[0]) throw new AppError('NOT_FOUND');
+  const org = rows[0];
+  const tRes = await db.query(`SELECT lang,name,description FROM organization_translations WHERE organization_id=$1`, [id]);
+  const chosen = pickTranslation(tRes.rows, l);
+  const resolvedLang = chosen?.lang || l;
+  return {
+    id: org.id, slug: org.slug, orgType: org.org_type, name: chosen?.name || org.slug,
+    description: chosen?.description ?? null,
+    logoUrl: org.logo_url, verificationStatus: org.verification_status, isPublished: org.is_published,
+    website: org.website, emailPublic: org.email_public, phonePublic: org.phone_public,
+    region: org.region_id ? { id: org.region_id, code: org.region_code, name: l === 'en' ? (org.region_name_en || org.region_name_fr) : org.region_name_fr } : null,
+    location: org.location_id ? { addressLine: org.address_line, city: org.city, postalCode: org.postal_code, latitude: numberOrNull(org.latitude), longitude: numberOrNull(org.longitude) } : null,
+    translations: tRes.rows.map((t) => ({ lang: t.lang, name: t.name, description: t.description })),
+    verificationExpiresAt: org.verification_expires_at,
+    resolvedLang, translationFallback: chosen ? chosen.lang !== l : false,
+  };
 }
 
 async function assertOrgManager(db, userId, orgId) {

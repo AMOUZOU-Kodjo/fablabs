@@ -20,6 +20,8 @@ export const ROUTES = {
   submissionCorrections: '/espace/soumissions/:id/corrections',
   notifications: '/espace/notifications',
   myOrganizations: '/espace/organisations',
+  organizationNew: '/espace/organisations/nouvelle',
+  organizationEdit: '/espace/organisations/:id/modifier',
   submit: '/contribuer',
   moderation: '/moderation',
   admin: '/admin',
@@ -35,6 +37,14 @@ export function archivePath(id) {
 
 export function organizationPath(id) {
   return `/organisations/${encodeURIComponent(id)}`;
+}
+
+export function organizationNewPath() {
+  return ROUTES.organizationNew;
+}
+
+export function organizationEditPath(id) {
+  return `/espace/organisations/${encodeURIComponent(id)}/modifier`;
 }
 
 export function submissionPath(id) {

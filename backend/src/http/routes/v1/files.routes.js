@@ -17,13 +17,20 @@ import { writableQuery } from '../../../shared/utils/pagination.js';
 
 const r = Router();
 
+function crossOriginResource(req, res, next) {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+}
+
 const ALLOWED_MIME = new Set(['application/pdf','image/png','image/jpeg','image/webp','text/plain','video/mp4']);
+const IMAGE_MIME = new Set(['image/png','image/jpeg','image/webp']);
 const intentSchema = z.object({ purpose: z.enum(security.purposes.allowed), originalFilename: z.string().min(1), mimeType: z.string().min(1), byteSize: z.number().int().positive(), archiveItemId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).optional() }).strict();
 const completeSchema = z.object({ objectKey: z.string().optional(), publicUrl: z.string().url().optional(), etag: z.string().optional(), sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(), providerPayload: z.record(z.any()).optional() }).strict();
 
 r.post('/upload-intents', requireAuth, idempotent((req) => `files:intent:${req.user.id}`), validate({ body: intentSchema }), asyncHandler(async (req, res) => {
   const { purpose, originalFilename, mimeType, byteSize } = req.body;
   if (!ALLOWED_MIME.has(mimeType)) throw new AppError('MIME_NOT_ALLOWED');
+  if (purpose === 'organization_logo' && !IMAGE_MIME.has(mimeType)) throw new AppError('MIME_NOT_ALLOWED');
   if (byteSize > env.MAX_UPLOAD_BYTES) throw new AppError('FILE_TOO_LARGE');
   const provider = storageService.providerForPurpose(purpose);
   const keyPart = randomToken(16);
@@ -72,7 +79,7 @@ r.get('/:id', requireAuth, validate({ params: z.object({ id: z.string().regex(/^
   return ok(res, mapFile(f), withRequestMeta(req));
 }));
 
-r.get('/:id/download', validate({ params: z.object({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) }) }), asyncHandler(async (req, res) => {
+r.get('/:id/download', crossOriginResource, validate({ params: z.object({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) }) }), asyncHandler(async (req, res) => {
   const f = await assertFileAccess(req.user, req.params.id);
   await audit({ actorId: req.user?.id || null, action: 'file.download', entityType: 'file', entityId: f.id, requestId: req.requestId, details: { accessClass: f.access_class } });
   const dl = await storageService.getDownloadUrl(f);
@@ -80,7 +87,7 @@ r.get('/:id/download', validate({ params: z.object({ id: z.string().regex(/^[0-9
   return ok(res, { downloadUrl: dl.url, expiresInSeconds: 300 }, withRequestMeta(req));
 }));
 
-r.get('/:id/content', requireAuth, writableQuery, validate({ params: z.object({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) }), query: z.object({ token: z.string().optional() }).passthrough() }), asyncHandler(async (req, res) => {
+r.get('/:id/content', requireAuth, crossOriginResource, writableQuery, validate({ params: z.object({ id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) }), query: z.object({ token: z.string().optional() }).passthrough() }), asyncHandler(async (req, res) => {
   const f = await assertFileAccess(req.user, req.params.id);
   if (f.public_url) return res.redirect(302, f.public_url);
   return ok(res, { message: 'File content delivery not configured in this environment', fileId: f.id, storageKey: f.storage_key }, withRequestMeta(req));

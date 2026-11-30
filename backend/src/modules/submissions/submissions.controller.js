@@ -17,6 +17,7 @@ export const submissionsController = {
   async corrections(req, res) { return created(res, await submissionsService.corrections(req.user, req.params.id, req.body, { requestId: req.requestId }), withRequestMeta(req)); },
   async decide(req, res) { return created(res, await submissionsService.decide(req.user, req.params.id, req.body, { requestId: req.requestId }), withRequestMeta(req)); },
   async publish(req, res) { return ok(res, await submissionsService.transition(req.user, req.params.id, 'publish', req.body, { requestId: req.requestId }), withRequestMeta(req)); },
+  async withdraw(req, res) { return ok(res, await submissionsService.withdraw(req.user, req.params.id, req.body, { requestId: req.requestId }), withRequestMeta(req)); },
   async suspend(req, res) { return ok(res, await submissionsService.transition(req.user, req.params.id, 'suspend', req.body, { requestId: req.requestId }), withRequestMeta(req)); },
   async restore(req, res) { return ok(res, await submissionsService.transition(req.user, req.params.id, 'restore', req.body, { requestId: req.requestId }), withRequestMeta(req)); },
   async archive(req, res) { return ok(res, await submissionsService.transition(req.user, req.params.id, 'archive', req.body, { requestId: req.requestId }), withRequestMeta(req)); },

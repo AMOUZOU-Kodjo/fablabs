@@ -107,6 +107,11 @@ const MyOrganizationsPage = lazy(() =>
     default: module.MyOrganizationsPage,
   })),
 );
+const OrganizationFormPage = lazy(() =>
+  import('../pages/organizations/OrganizationFormPage.jsx').then((module) => ({
+    default: module.OrganizationFormPage,
+  })),
+);
 const SubmitPage = lazy(() =>
   import('../pages/submit/SubmitPage.jsx').then((module) => ({ default: module.SubmitPage })),
 );
@@ -170,6 +175,8 @@ export function AppRouter() {
         <Route path={ROUTES.submissionCorrections} element={publicPage(<CorrectionPage />)} />
         <Route path={ROUTES.notifications} element={publicPage(<NotificationsPage />)} />
         <Route path={ROUTES.myOrganizations} element={publicPage(<MyOrganizationsPage />)} />
+        <Route path={ROUTES.organizationNew} element={publicPage(<OrganizationFormPage />)} />
+        <Route path={ROUTES.organizationEdit} element={publicPage(<OrganizationFormPage />)} />
         <Route path={ROUTES.submit} element={publicPage(<SubmitPage />)} />
         <Route
           path={ROUTES.moderation}

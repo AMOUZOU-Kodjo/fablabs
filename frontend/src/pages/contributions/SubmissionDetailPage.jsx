@@ -10,6 +10,7 @@ import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Skeleton } from '../../components/common/Skeleton.jsx';
 import { QueryState } from '../../components/public/QueryState.jsx';
+import { WithdrawPublicationButton } from '../../components/contributions/WithdrawPublicationButton.jsx';
 import { ROUTES, submissionCorrectionPath } from '../../constants/routes.js';
 import { statusLabel, statusTone } from '../../constants/statuses.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
@@ -70,7 +71,10 @@ export function SubmissionDetailPage() {
                   {t('contributions.submittedAt')}: {formatDateTime(submission.submittedAt, lang)}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {submission.editorialStatus === 'published' && (
+                  <WithdrawPublicationButton submissionId={submission.id} />
+                )}
                 {['draft', 'submitted', 'in_review', 'corrections_requested'].includes(
                   submission.editorialStatus,
                 ) && (

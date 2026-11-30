@@ -5,6 +5,7 @@ import { listSubmissions } from '../../api/submissions.js';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
 import { QueryState } from '../../components/public/QueryState.jsx';
+import { WithdrawPublicationButton } from '../../components/contributions/WithdrawPublicationButton.jsx';
 import { ARCHIVE_STATUSES, statusLabel, statusTone } from '../../constants/statuses.js';
 import { ROUTES, submissionPath } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
@@ -80,9 +81,7 @@ export function ContributionsPage() {
                     <th className="px-4 py-3">{t('contributions.status')}</th>
                     <th className="px-4 py-3">{t('contributions.submittedAt')}</th>
                     <th className="px-4 py-3">{t('contributions.sla')}</th>
-                    <th className="px-4 py-3">
-                      <span className="sr-only">{t('common.viewDetails')}</span>
-                    </th>
+                    <th className="px-4 py-3">{t('contributions.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -98,9 +97,14 @@ export function ContributionsPage() {
                       <td className="px-4 py-3">{formatDateTime(submission.submittedAt, lang)}</td>
                       <td className="px-4 py-3">{formatDateTime(submission.slaDueAt, lang)}</td>
                       <td className="px-4 py-3 text-right">
-                        <Link className="underline" to={submissionPath(submission.id)}>
-                          {t('common.viewDetails')}
-                        </Link>
+                        <div className="flex flex-wrap items-center justify-end gap-3">
+                          {submission.editorialStatus === 'published' && (
+                            <WithdrawPublicationButton submissionId={submission.id} />
+                          )}
+                          <Link className="underline" to={submissionPath(submission.id)}>
+                            {t('common.viewDetails')}
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}

@@ -10,6 +10,7 @@ import { ROUTES } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { usePublicDetail } from '../../hooks/usePublicQuery.js';
 import { currentLang } from '../../utils/date.js';
+import { mediaUrl } from '../../utils/media.js';
 
 function TranslationNotice({ meta, lang, label }) {
   if (!meta?.translationFallback && (!meta?.resolvedLang || meta.resolvedLang === lang))
@@ -100,7 +101,7 @@ export function OrganizationDetailPage() {
             <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
               {data.logoUrl ? (
                 <img
-                  src={data.logoUrl}
+                  src={mediaUrl(data.logoUrl)}
                   alt=""
                   className="h-20 w-20 shrink-0 rounded-md object-contain"
                 />

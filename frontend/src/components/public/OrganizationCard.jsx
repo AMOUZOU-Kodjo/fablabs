@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../common/Badge.jsx';
 import { organizationPath } from '../../constants/routes.js';
+import { mediaUrl } from '../../utils/media.js';
 
 export function OrganizationCard({ organization }) {
   const { t } = useTranslation();
@@ -10,7 +11,7 @@ export function OrganizationCard({ organization }) {
     <article className="flex gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       {organization.logoUrl ? (
         <img
-          src={organization.logoUrl}
+          src={mediaUrl(organization.logoUrl)}
           alt=""
           loading="lazy"
           className="h-16 w-16 shrink-0 rounded-md object-contain"

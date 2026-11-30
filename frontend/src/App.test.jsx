@@ -41,11 +41,11 @@ describe('App', () => {
     fetchMock.mockClear();
   });
 
-  it('renders the application title', async () => {
+  it('renders the application logo', async () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('heading', { name: /archives des fablabs au togo/i }),
-    ).toBeInTheDocument();
+      (await screen.findAllByRole('img', { name: /archives des fablabs au togo/i })).length,
+    ).toBeGreaterThan(0);
   });
 });

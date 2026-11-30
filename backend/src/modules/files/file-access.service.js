@@ -13,6 +13,15 @@ export async function canAccessFile(user, fileId) {
       [fileId]
     );
     if (attached[0]) return { ok: true, file: f };
+    if (f.purpose === 'organization_logo') {
+      const { rows: linked } = await pool.query(
+        `SELECT 1 FROM organizations
+         WHERE is_published=true AND deleted_at IS NULL
+           AND (logo_url=$1 OR logo_url LIKE '%'||$2||'%') LIMIT 1`,
+        [`/api/v1/files/${fileId}/download`, fileId]
+      );
+      if (linked[0]) return { ok: true, file: f };
+    }
   }
   if (!user) return { ok: false, file: f };
   if (f.uploaded_by === user.id) return { ok: true, file: f };

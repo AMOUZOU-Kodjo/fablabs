@@ -21,5 +21,5 @@ export function deleteFile(fileId) {
 }
 
 export function getFileDownloadUrl(fileId) {
-  return `/files/${encodeURIComponent(fileId)}/download`;
+  return `/api/v1/files/${encodeURIComponent(fileId)}/download`;
 }

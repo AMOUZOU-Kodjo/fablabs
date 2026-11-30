@@ -379,6 +379,24 @@ export const submissionsService = {
     });
   },
 
+  async withdraw(user, id, body, ctx) {
+    return withTransaction(async (client) => {
+      const sub = await getSubmission(client, id, true);
+      if (sub.editorial_status !== 'published') throw new AppError('INVALID_TRANSITION');
+      if (sub.submitter_id !== user.id && !(await authorizationService.isContributor(user.id, sub, client))) throw new AppError('PERMISSION_DENIED');
+      const reason = body?.reason || 'Retrait par le contributeur';
+      await setStatus(client, sub, 'suspended', user.id, reason);
+      await client.query(
+        `UPDATE archive_items SET editorial_status='suspended'::varchar, updated_at=now() WHERE id=$1`,
+        [sub.archive_item_id]
+      );
+      await enqueue(client, 'submission.withdrawn', id, { submissionId: id, requestId: ctx?.requestId });
+      await audit({ actorId: user.id, action: 'submission.withdraw', entityType: 'submission', entityId: id, requestId: ctx?.requestId });
+      const updated = await getSubmission(client, id);
+      return mapDetail(client, updated, user);
+    });
+  },
+
   async listAssignments(user, id) {
     const sub = await getSubmission(pool, id);
     if (!(await authorizationService.canReadSubmission(user, sub))) throw new AppError('NOT_FOUND');

@@ -1,6 +1,7 @@
 export { api, request, requestEnvelope, ApiError, setCsrfToken, getCsrfToken } from './client.js';
 export { getCsrf, getSession, logout, rememberCsrfToken } from './auth.js';
 export { publicApi } from './public.js';
+export { createOrganization, updateOrganization, getManagedOrganization } from './organizations.js';
 export {
   getMe,
   patchMeLang,
@@ -22,6 +23,7 @@ export {
   submitCorrection,
   decideSubmission,
   publishSubmission,
+  withdrawSubmission,
   suspendSubmission,
   restoreSubmission,
   archiveSubmission,
@@ -31,7 +33,7 @@ export {
   listSubmissionRecommendations,
   generateSubmissionRecommendations,
 } from './submissions.js';
-export { createUploadIntent, completeUpload, getFile, deleteFile, getFileDownloadUrl } from './files.js';
+export { createUploadIntent, uploadFile, completeUpload, getFile, deleteFile, getFileDownloadUrl } from './files.js';
 export { listModerationQueue, getModerationWorkload, listEligibleModerators, listAvailability } from './moderation.js';
 export { createReport, listReports, getReport, updateReport } from './reports.js';
 export { createReexamination, listReexaminations, getReexamination, decideReexamination } from './reexaminations.js';

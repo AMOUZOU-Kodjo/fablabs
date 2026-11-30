@@ -59,13 +59,15 @@ describe('Pages API proxy', () => {
     expect(new TextDecoder().decode(init.body)).toBe('{"email":"a@b.test"}');
   });
 
-  it('returns 503 when the backend origin is missing', async () => {
-    const request = new Request('https://fablabs.pages.dev/api/v1/stats/public');
-    const response = await onRequest({ request, env: {} });
+  it('uses the default backend origin when the environment omits it', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
 
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      error: { code: 'BACKEND_ORIGIN_MISSING' },
-    });
+    const request = new Request('https://fablabs.pages.dev/api/v1/stats/public');
+    await onRequest({ request, env: {} });
+
+    const [target] = fetchMock.mock.calls[0];
+    expect(target.origin).toBe('https://fablabs-backend.onrender.com');
+    expect(target.pathname).toBe('/api/v1/stats/public');
   });
 });

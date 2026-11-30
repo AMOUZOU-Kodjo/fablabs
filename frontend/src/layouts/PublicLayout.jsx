@@ -36,8 +36,16 @@ export function PublicLayout() {
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <Link to={ROUTES.home} className="font-semibold text-slate-950" onClick={closeMenu}>
-              {APP_NAME}
+            <Link
+              to={ROUTES.home}
+              className="flex items-center gap-2 font-semibold text-slate-950"
+              onClick={closeMenu}
+            >
+              <img
+                src="/fablabs-logo.png"
+                alt={APP_NAME}
+                className="h-9 w-auto max-w-[150px] object-contain"
+              />
             </Link>
             <div className="flex items-center gap-2 lg:hidden">
               <LanguageSwitcher />
@@ -108,7 +116,13 @@ export function PublicLayout() {
         <div className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
             <div className="col-span-2 lg:col-span-1">
-              <Link to={ROUTES.home} className="text-lg font-semibold text-white">{APP_NAME}</Link>
+              <Link to={ROUTES.home} className="inline-flex items-center" aria-label={APP_NAME}>
+                <img
+                  src="/fablabs-logo.png"
+                  alt={APP_NAME}
+                  className="h-10 w-auto max-w-[180px] object-contain"
+                />
+              </Link>
               <p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">{t('footer.tagline')}</p>
               <div className="mt-4 flex items-center gap-3">
                 <a href="mailto:contact@fablabs.tg" className="inline-flex rounded-md p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label={t('footer.email')}>

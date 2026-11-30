@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { getMyOrganizations } from '../../api/me.js';
 import { Badge } from '../../components/common/Badge.jsx';
 import { QueryState } from '../../components/public/QueryState.jsx';
-import { organizationPath, ROUTES } from '../../constants/routes.js';
+import { Button } from '../../components/common/Button.jsx';
+import {
+  organizationEditPath,
+  organizationNewPath,
+  organizationPath,
+  ROUTES,
+} from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 
 export function MyOrganizationsPage() {
@@ -24,9 +30,14 @@ export function MyOrganizationsPage() {
           <h1 className="text-2xl font-semibold">{t('myOrganizations.title')}</h1>
           <p className="mt-1 text-sm text-slate-600">{t('myOrganizations.description')}</p>
         </div>
-        <Link className="text-sm underline" to={ROUTES.organizations}>
-          {t('nav.organizations')}
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link className="text-sm underline" to={ROUTES.organizations}>
+            {t('nav.organizations')}
+          </Link>
+          <Link to={organizationNewPath()}>
+            <Button>{t('myOrganizations.create')}</Button>
+          </Link>
+        </div>
       </header>
 
       <QueryState query={query} emptyText={t('myOrganizations.empty')} skeletonCount={2}>
@@ -48,6 +59,11 @@ export function MyOrganizationsPage() {
                       : ''}
                   </p>
                 </div>
+                {['owner', 'staff', 'representative'].includes(organization.membershipRole) && (
+                  <Link className="text-sm underline" to={organizationEditPath(organization.id)}>
+                    {t('myOrganizations.edit')}
+                  </Link>
+                )}
                 <Badge
                   tone={organization.verificationStatus === 'verified' ? 'success' : 'neutral'}
                 >

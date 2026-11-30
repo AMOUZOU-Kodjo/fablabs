@@ -23,6 +23,7 @@ r.get('/:id/decisions', validate(idSchema), asyncHandler(submissionsController.d
 r.post('/:id/corrections', requireVerifiedEmail, validate({ ...idSchema, body: correctionSchema }), asyncHandler(submissionsController.corrections));
 r.post('/:id/decisions', requireVerifiedEmail, idempotent((req) => `submissions:decide:${req.params.id}:${req.user.id}`), validate({ ...idSchema, body: decisionSchema }), asyncHandler(submissionsController.decide));
 r.post('/:id/publish', requireVerifiedEmail, idempotent((req) => `submissions:publish:${req.params.id}`), validate({ ...idSchema, body: transitionSchema }), asyncHandler(submissionsController.publish));
+r.post('/:id/withdraw', requireVerifiedEmail, validate({ ...idSchema, body: transitionSchema }), asyncHandler(submissionsController.withdraw));
 r.post('/:id/suspend', requireVerifiedEmail, validate({ ...idSchema, body: transitionSchema }), asyncHandler(submissionsController.suspend));
 r.post('/:id/restore', requireVerifiedEmail, validate({ ...idSchema, body: transitionSchema }), asyncHandler(submissionsController.restore));
 r.post('/:id/archive', requireVerifiedEmail, validate({ ...idSchema, body: transitionSchema }), asyncHandler(submissionsController.archive));

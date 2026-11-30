@@ -5,6 +5,7 @@ import {
   getSubmissionHistory,
   listSubmissions,
   submitCorrection,
+  withdrawSubmission,
 } from './submissions.js';
 
 function jsonResponse(payload) {
@@ -43,6 +44,18 @@ describe('submissions api', () => {
       '/api/v1/submissions/sub-1/history',
       '/api/v1/submissions/sub-1/decisions',
     ]);
+  });
+
+  it('withdraws a published submission', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: { id: 'sub-1' } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await withdrawSubmission('sub-1', { reason: 'Retrait demandé' });
+
+    const [input, init] = fetchMock.mock.calls[0];
+    expect(new URL(input).pathname).toBe('/api/v1/submissions/sub-1/withdraw');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ reason: 'Retrait demandé' });
   });
 
   it('posts corrections without an idempotency key', async () => {

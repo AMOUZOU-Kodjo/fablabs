@@ -33,6 +33,10 @@ export function publishSubmission(id, payload = {}) {
   return api.post(`/submissions/${encodeURIComponent(id)}/publish`, payload);
 }
 
+export function withdrawSubmission(id, payload = {}) {
+  return api.post(`/submissions/${encodeURIComponent(id)}/withdraw`, payload);
+}
+
 export function suspendSubmission(id, payload) {
   return api.post(`/submissions/${encodeURIComponent(id)}/suspend`, payload);
 }

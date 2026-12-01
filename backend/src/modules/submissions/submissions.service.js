@@ -71,6 +71,27 @@ async function setStatus(client, submission, status, actorId, reason) {
   await enqueue(client, 'submission.status_changed', submission.id, { from: submission.editorial_status, to: status });
 }
 
+async function applyVersionPayload(client, archiveId, payload, userId) {
+  if (Array.isArray(payload.translations)) {
+    await client.query(`DELETE FROM archive_item_translations WHERE archive_item_id=$1`, [archiveId]);
+    for (const translation of payload.translations) {
+      await client.query(
+        `INSERT INTO archive_item_translations (archive_item_id,lang,title,summary,body,tags) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [archiveId, translation.lang, translation.title, translation.summary || null, translation.body || null, translation.tags || []]
+      );
+    }
+  }
+  if (Array.isArray(payload.fileIds)) {
+    await client.query(`DELETE FROM archive_item_files WHERE archive_item_id=$1`, [archiveId]);
+    for (const fileId of payload.fileIds) {
+      await client.query(
+        `INSERT INTO archive_item_files (archive_item_id,file_id,role,added_by) VALUES ($1,$2,$3,$4) ON CONFLICT (archive_item_id,file_id) DO NOTHING`,
+        [archiveId, fileId, payload.fileRoles?.[fileId] || 'attachment', userId]
+      );
+    }
+  }
+}
+
 async function approvedRows(client, submissionId, versionId) {
   const { rows } = await client.query(
     `SELECT moderator_id, approval_index, created_at FROM review_decisions
@@ -387,6 +408,8 @@ export const submissionsService = {
       if (!config.from.includes(sub.editorial_status)) throw new AppError('INVALID_TRANSITION');
       const archive = (await client.query(`SELECT * FROM archive_items WHERE id=$1`, [sub.archive_item_id])).rows[0];
       if (action === 'publish') {
+        const version = await getVersion(client, sub.current_version_id);
+        await applyVersionPayload(client, sub.archive_item_id, version.payload || {}, user.id);
         await authorizationService.assert(user.id, 'submission.publish', { context: await submissionContext(client, sub) });
         const translations = await client.query(`SELECT 1 FROM archive_item_translations WHERE archive_item_id=$1 AND lang='fr' AND title<>''`, [sub.archive_item_id]);
         if (!translations.rowCount) throw new AppError('VALIDATION_ERROR', [{ field: 'translations', issue: 'fr_required' }]);

@@ -88,6 +88,21 @@ export function HomePage() {
               {t('home.viewMap')}
             </Link>
           </div>
+
+          {statsQuery.isPending ? (
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+              {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 w-full bg-white/10" />)}
+            </div>
+          ) : statsQuery.error ? null : (
+            <dl className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {statItems.slice(0, 4).map((item) => (
+                <div key={item.label} className="rounded-xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
+                  <dt className="text-xs uppercase tracking-wide text-blue-100">{item.label}</dt>
+                  <dd className="mt-2 text-2xl font-semibold text-white">{item.value ?? '—'}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       </section>
 

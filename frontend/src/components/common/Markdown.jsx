@@ -19,7 +19,11 @@ const components = {
   table: ({ children }) => <div className="mt-4 overflow-x-auto"><table className="w-full border-collapse text-sm text-slate-700">{children}</table></div>,
   th: ({ children }) => <th className="border border-slate-200 bg-slate-50 px-3 py-2 text-left font-semibold">{children}</th>,
   td: ({ children }) => <td className="border border-slate-200 px-3 py-2">{children}</td>,
-  img: ({ src, alt }) => <img src={src} alt={alt || ''} loading="lazy" className="mt-4 max-h-96 w-full rounded-lg object-cover" />,
+  img: ({ src, alt }) => (
+    <a href={src} target="_blank" rel="noreferrer" className="block">
+      <img src={src} alt={alt || ''} loading="lazy" className="mt-4 max-h-96 w-full cursor-zoom-in rounded-lg object-cover transition hover:opacity-90" />
+    </a>
+  ),
 };
 
 export function Markdown({ children, className = '' }) {

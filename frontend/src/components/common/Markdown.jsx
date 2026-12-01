@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -19,19 +20,28 @@ const components = {
   table: ({ children }) => <div className="mt-4 overflow-x-auto"><table className="w-full border-collapse text-sm text-slate-700">{children}</table></div>,
   th: ({ children }) => <th className="border border-slate-200 bg-slate-50 px-3 py-2 text-left font-semibold">{children}</th>,
   td: ({ children }) => <td className="border border-slate-200 px-3 py-2">{children}</td>,
-  img: ({ src, alt }) => (
-    <a href={src} target="_blank" rel="noreferrer" className="block">
-      <img src={src} alt={alt || ''} loading="lazy" className="mt-4 max-h-96 w-full cursor-zoom-in rounded-lg object-cover transition hover:opacity-90" />
-    </a>
-  ),
 };
 
 export function Markdown({ children, className = '' }) {
+  const [selectedImage, setSelectedImage] = useState(null);
+  const imageComponents = { ...components, img: ({ src, alt }) => (
+    <button type="button" onClick={() => setSelectedImage({ src, alt })} className="block w-full">
+      <img src={src} alt={alt || ''} loading="lazy" className="mt-4 max-h-48 w-full cursor-zoom-in rounded-lg object-contain transition hover:opacity-90" />
+    </button>
+  ) };
+
   return (
-    <div className={`markdown-body break-words ${className}`}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {children || ''}
-      </ReactMarkdown>
-    </div>
+    <>
+      <div className={`markdown-body break-words ${className}`}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={imageComponents}>
+          {children || ''}
+        </ReactMarkdown>
+      </div>
+      {selectedImage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" onClick={() => setSelectedImage(null)}>
+          <img src={selectedImage.src} alt={selectedImage.alt || ''} className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl" />
+        </div>
+      )}
+    </>
   );
 }

@@ -106,28 +106,6 @@ export function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="home-stats">
-        <h2 id="home-stats" className="text-xl font-semibold text-slate-950">{t('home.stats.title')}</h2>
-        {statsQuery.isPending ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-busy="true">
-            {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-24 w-full" />)}
-          </div>
-        ) : statsQuery.error ? (
-          <Alert tone="danger" className="mt-4" title={statsQuery.error.message || t('common.error')}>
-            <Button variant="secondary" onClick={() => statsQuery.refetch()} disabled={statsQuery.isFetching}>{t('common.retry')}</Button>
-          </Alert>
-        ) : (
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {statItems.map((item) => (
-              <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <dt className="text-xs uppercase tracking-wide text-slate-500">{item.label}</dt>
-                <dd className="mt-2 text-2xl font-semibold text-slate-950">{item.value ?? '—'}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
-
       <section aria-labelledby="home-features">
         <h2 id="home-features" className="text-xl font-semibold text-slate-950">{t('home.featuresTitle')}</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">

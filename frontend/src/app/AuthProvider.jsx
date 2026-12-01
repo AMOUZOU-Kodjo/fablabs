@@ -15,28 +15,36 @@ export function AuthProvider({ children }) {
     retry: false,
     staleTime: Infinity,
   });
+  const [session, setSessionState] = useState(sessionQuery.data || null);
   const lastStatus = useRef('loading');
   const languageSynced = useRef(false);
 
   useEffect(() => {
-    if (sessionQuery.data) rememberCsrfToken(sessionQuery.data);
-  }, [sessionQuery.data]);
+    if (!sessionQuery.isPending) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSessionState(sessionQuery.data || null);
+    }
+  }, [sessionQuery.data, sessionQuery.isPending]);
 
   useEffect(() => {
-    if (!sessionQuery.data?.authenticated) {
+    if (session) rememberCsrfToken(session);
+  }, [session]);
+
+  useEffect(() => {
+    if (!session?.authenticated) {
       languageSynced.current = false;
       return;
     }
     if (languageSynced.current) return;
-    const lang = sessionQuery.data.user?.preferredLang;
+    const lang = session?.user?.preferredLang;
     if (!SUPPORTED_LANGS.includes(lang)) return;
     setAppLanguage(lang);
     languageSynced.current = true;
-  }, [sessionQuery.data]);
+  }, [session]);
 
   const status = sessionQuery.isPending
     ? 'loading'
-    : sessionQuery.data?.authenticated
+    : session?.authenticated
       ? 'authenticated'
       : 'unauthenticated';
 
@@ -55,7 +63,7 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      session: sessionQuery.data || null,
+      session,
       status,
       error: sessionQuery.error || null,
       isLoading: sessionQuery.isPending,
@@ -87,7 +95,7 @@ export function AuthProvider({ children }) {
       openSessionExpired: () => setSessionExpired(true),
       closeSessionExpired: () => setSessionExpired(false),
     }),
-    [sessionQuery, status, queryClient, sessionExpired],
+    [session, sessionQuery, status, queryClient, sessionExpired],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

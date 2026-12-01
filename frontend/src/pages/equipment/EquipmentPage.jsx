@@ -10,6 +10,7 @@ import { Input } from '../../components/common/Input.jsx';
 import { Pagination } from '../../components/common/Pagination.jsx';
 import { Skeleton } from '../../components/common/Skeleton.jsx';
 import { Table } from '../../components/common/Table.jsx';
+import { EquipmentModelCard } from '../../components/public/EquipmentModelCard.jsx';
 import { archivePath } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { usePublicQuery } from '../../hooks/usePublicQuery.js';
@@ -69,16 +70,6 @@ function PageQueryState({ query, children, emptyText, skeletonCount = 3 }) {
   return children(data, query.data?.meta || {});
 }
 
-function Specs({ value }) {
-  if (value == null) return <span className="text-slate-400">—</span>;
-  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  return (
-    <pre className="max-w-xs whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-xs text-slate-700">
-      {text}
-    </pre>
-  );
-}
-
 export function EquipmentPage() {
   const { t } = useTranslation();
   const lang = currentLang();
@@ -108,38 +99,6 @@ export function EquipmentPage() {
   const query = tab === 'models' ? modelsQuery : unitsQuery;
 
   useDocumentMeta(t('equipment.title'), t('equipment.description'));
-
-  const modelColumns = [
-    {
-      key: 'title',
-      header: t('filters.title'),
-      cell: (model) => (
-        <div className="max-w-xs">
-          <Link
-            to={archivePath(model.archiveItemId)}
-            className="font-medium text-blue-700 hover:underline"
-          >
-            {model.title || [model.manufacturer, model.modelName].filter(Boolean).join(' ')}
-          </Link>
-          {model.summary && (
-            <p className="mt-1 line-clamp-2 text-xs text-slate-500">{model.summary}</p>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'manufacturer',
-      header: t('equipment.manufacturer'),
-      cell: (model) => model.manufacturer || '—',
-    },
-    { key: 'model', header: t('equipment.model'), cell: (model) => model.modelName || '—' },
-    { key: 'category', header: t('equipment.category'), cell: (model) => model.category || '—' },
-    {
-      key: 'technicalSpecs',
-      header: t('equipment.technicalSpecs'),
-      cell: (model) => <Specs value={model.technicalSpecs} />,
-    },
-  ];
 
   const unitColumns = [
     {
@@ -179,7 +138,7 @@ export function EquipmentPage() {
   return (
     <section className="space-y-6">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
           {t('equipment.title')}
         </h1>
         <p className="mt-2 text-slate-600">{t('equipment.description')}</p>
@@ -209,7 +168,7 @@ export function EquipmentPage() {
       </div>
 
       <form
-        className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
         aria-label={t('common.filters')}
         onSubmit={(event) => event.preventDefault()}
       >
@@ -261,11 +220,19 @@ export function EquipmentPage() {
             <p className="text-sm text-slate-600" aria-live="polite">
               {meta.total ?? 0} {t('common.results')}
             </p>
-            <Table
-              columns={tab === 'models' ? modelColumns : unitColumns}
-              rows={items.map((item) => ({ id: item.archiveItemId || item.id, ...item }))}
-              empty={t('common.empty')}
-            />
+            {tab === 'models' ? (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((model) => (
+                  <EquipmentModelCard key={model.archiveItemId} model={model} />
+                ))}
+              </div>
+            ) : (
+              <Table
+                columns={unitColumns}
+                rows={items.map((item) => ({ id: item.archiveItemId || item.id, ...item }))}
+                empty={t('common.empty')}
+              />
+            )}
             <Pagination
               page={page}
               pageSize={pageSize}

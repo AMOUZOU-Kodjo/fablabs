@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 
 const components = {
   h1: ({ children }) => <h1 className="mt-5 text-2xl font-semibold text-slate-950 first:mt-0">{children}</h1>,
@@ -33,7 +36,7 @@ export function Markdown({ children, className = '' }) {
   return (
     <>
       <div className={`markdown-body break-words ${className}`}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={imageComponents}>
+        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={imageComponents}>
           {children || ''}
         </ReactMarkdown>
       </div>

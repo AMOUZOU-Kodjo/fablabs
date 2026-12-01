@@ -22,3 +22,8 @@ it('renders GitHub-flavored Markdown without executing raw HTML', () => {
   expect(screen.getByRole('table')).toBeTruthy();
   expect(container.querySelector('script')).toBeNull();
 });
+
+it('renders inline LaTeX math', () => {
+  const { container } = render(<Markdown>{'$190^\\circ\\text{C}$'}</Markdown>);
+  expect(container.querySelector('.katex')).not.toBeNull();
+});

@@ -561,6 +561,7 @@
     "uploading": "Uploading file…",
     "noFiles": "No files added yet.",
     "uploadError": "The file could not be uploaded. Check the format or try again.",
+    "insertImage": "Insert an image",
     "uploadUnavailable": "The file upload service is unavailable. Try again later.",
     "uploadNetworkError": "Could not reach the upload service. Try again shortly.",
     "write": "Write",

@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Badge, Button, Field, Input, Markdown } from '../../components/common/index.js';
-import { createUploadIntent, completeUpload, uploadFile } from '../../api/files.js';
+import { createUploadIntent, completeUpload, getFileDownloadUrl, uploadFile } from '../../api/files.js';
 import { createSubmission } from '../../api/submissions.js';
 import { ROUTES, submissionPath } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
@@ -33,6 +33,7 @@ export function SubmitPage() {
   const [form, setForm] = useState({ itemType: 'project', titleFr: '', summaryFr: '', bodyFr: '', sensitivity: 'public', visibility: 'public' });
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const bodyTextareaRef = useRef(null);
   const [bodyTab, setBodyTab] = useState('write');
   const [rights, setRights] = useState({ licenseCode: 'CC-BY-4.0', attributionText: '', reuseAllowed: true });
 
@@ -119,6 +120,60 @@ export function SubmitPage() {
     }
   }
 
+  function insertAtCursor(text) {
+    const textarea = bodyTextareaRef.current;
+    const start = textarea?.selectionStart ?? form.bodyFr.length;
+    const end = textarea?.selectionEnd ?? start;
+    setForm((current) => ({
+      ...current,
+      bodyFr: `${current.bodyFr.slice(0, start)}${text}${current.bodyFr.slice(end)}`,
+    }));
+    window.setTimeout(() => {
+      if (!textarea) return;
+      textarea.focus();
+      const position = start + text.length;
+      textarea.setSelectionRange(position, position);
+    }, 0);
+  }
+
+  async function insertImage(file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError(new ApiError({ status: 0, code: 'INVALID_MIME', message: t('submit.uploadError') }));
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    try {
+      const sha256 = await readFileAsSha256(file);
+      const intent = await createUploadIntent({ purpose: 'archive_image', originalFilename: file.name, mimeType: file.type, byteSize: file.size });
+      const payload = intent?.data || intent || {};
+      const fileId = payload.fileId;
+      if (!fileId) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
+      let uploadResult;
+      if (payload.provider === 'r2') {
+        uploadResult = await uploadFile(fileId, file, file.type);
+      } else {
+        if (!payload.uploadUrl) throw new ApiError({ status: 0, code: 'UPLOAD_INTENT_INVALID', message: t('submit.uploadError') });
+        const fd = new FormData();
+        Object.entries(payload.fields || {}).forEach(([k, v]) => fd.append(k, v));
+        fd.append('file', file);
+        const uploadRes = await fetch(payload.uploadUrl, { method: 'POST', body: fd });
+        if (!uploadRes.ok) throw new ApiError({ status: uploadRes.status, code: 'UPLOAD_FAILED', message: t('submit.uploadError') });
+        try { uploadResult = await uploadRes.json(); } catch { uploadResult = null; }
+      }
+      const providerPayload = uploadResult?.data || uploadResult || null;
+      const publicUrl = providerPayload?.secure_url || providerPayload?.url || payload.publicUrl;
+      await completeUpload(fileId, { sha256, publicUrl, providerPayload: providerPayload && typeof providerPayload === 'object' ? providerPayload : undefined });
+      insertAtCursor(`\n![${file.name}](${publicUrl || getFileDownloadUrl(fileId)})\n`);
+      show(t('submit.fileAdded'));
+    } catch (e) {
+      setError(asApiError(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   const submitMutation = useMutation({
     mutationFn: async () => {
       if (!draft?.id) throw new Error('Draft missing');
@@ -180,7 +235,15 @@ export function SubmitPage() {
               </div>
             </div>
             {bodyTab === 'write' ? (
-              <textarea id="bodyFr" className="w-full rounded-md border border-slate-300 px-3 py-2" rows={8} value={form.bodyFr} onChange={(e) => setForm({ ...form, bodyFr: e.target.value })} />
+              <div className="space-y-2">
+                <div className="flex justify-end">
+                  <label className="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                    {uploading ? t('submit.uploading') : t('submit.insertImage')}
+                    <input className="hidden" type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) insertImage(file); e.target.value = ''; }} disabled={uploading} />
+                  </label>
+                </div>
+                <textarea id="bodyFr" ref={bodyTextareaRef} className="w-full rounded-md border border-slate-300 px-3 py-2" rows={8} value={form.bodyFr} onChange={(e) => setForm({ ...form, bodyFr: e.target.value })} />
+              </div>
             ) : (
               <div className="min-h-[13rem] rounded-md border border-slate-200 bg-slate-50 p-4" role="tabpanel">
                 {form.bodyFr.trim() ? (

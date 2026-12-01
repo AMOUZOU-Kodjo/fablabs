@@ -561,6 +561,7 @@
     "uploading": "Envoi du fichier en cours…",
     "noFiles": "Aucun fichier ajouté pour le moment.",
     "uploadError": "Le fichier n’a pas pu être envoyé. Vérifiez le format ou réessayez.",
+    "insertImage": "Insérer une image",
     "uploadUnavailable": "Le service d’envoi de fichiers est indisponible. Réessayez plus tard.",
     "uploadNetworkError": "Impossible de joindre le service d’envoi. Réessayez dans quelques instants.",
     "write": "Rédaction",

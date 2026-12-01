@@ -142,7 +142,7 @@ export const authRepository = {
   },
   async getUserOrganizations(client, userId) {
     const { rows } = await client.query(
-      `SELECT o.id, o.slug, o.verification_status, m.member_role, m.is_representative,
+      `SELECT o.id, o.slug, o.verification_status, o.is_published, m.member_role, m.is_representative,
               COALESCE(ot.name, o.slug) as name
        FROM organization_memberships m
        JOIN organizations o ON o.id=m.organization_id
@@ -150,6 +150,6 @@ export const authRepository = {
        WHERE m.user_id=$1 AND m.status='active' AND o.deleted_at IS NULL`,
       [userId]
     );
-    return rows.map((r) => ({ id: r.id, name: r.name, membershipRole: r.member_role, isRepresentative: r.is_representative, verificationStatus: r.verification_status }));
+    return rows.map((r) => ({ id: r.id, name: r.name, membershipRole: r.member_role, isRepresentative: r.is_representative, verificationStatus: r.verification_status, isPublished: r.is_published }));
   }
 };

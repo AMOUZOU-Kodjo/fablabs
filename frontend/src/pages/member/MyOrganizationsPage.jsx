@@ -49,7 +49,7 @@ export function MyOrganizationsPage() {
                 className="flex flex-wrap items-center justify-between gap-3 p-4"
               >
                 <div>
-                  <Link className="font-medium underline" to={organizationPath(organization.id)}>
+                  <Link className="font-medium underline" to={organization.isPublished ? organizationPath(organization.id) : organizationEditPath(organization.id)}>
                     {organization.name}
                   </Link>
                   <p className="mt-1 text-xs text-slate-500">

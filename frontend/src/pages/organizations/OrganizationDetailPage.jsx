@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { publicApi } from '../../api/index.js';
+import { getManagedOrganization } from '../../api/organizations.js';
 import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
@@ -8,6 +9,8 @@ import { EmptyState } from '../../components/common/EmptyState.jsx';
 import { Skeleton } from '../../components/common/Skeleton.jsx';
 import { ROUTES } from '../../constants/routes.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
+import { useAuth } from '../../hooks/useSession.js';
+import { useQuery } from '@tanstack/react-query';
 import { usePublicDetail } from '../../hooks/usePublicQuery.js';
 import { currentLang } from '../../utils/date.js';
 import { mediaUrl } from '../../utils/media.js';
@@ -66,10 +69,19 @@ function verificationLabel(t, status) {
 export function OrganizationDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams();
+  const { session } = useAuth();
   const lang = currentLang();
-  const query = usePublicDetail(['organizations', 'detail'], publicApi.getOrganization, id, {
+  const publicQuery = usePublicDetail(['organizations', 'detail'], publicApi.getOrganization, id, {
     lang,
   });
+  const canManage = Boolean(session);
+  const useManaged = canManage && Boolean(id) && publicQuery.isError && (publicQuery.error?.status === 404 || publicQuery.error?.code === 'NOT_FOUND');
+  const managedQuery = useQuery({
+    queryKey: ['organizations', 'manage', id],
+    queryFn: ({ signal }) => getManagedOrganization(id, { signal }),
+    enabled: useManaged,
+  });
+  const query = useManaged ? managedQuery : publicQuery;
   const organization = query.data?.data;
   const meta = query.data?.meta || {};
 
@@ -78,7 +90,7 @@ export function OrganizationDetailPage() {
     organization?.description || t('organizations.description'),
   );
 
-  if (query.error?.code === 'NOT_FOUND' || query.error?.status === 404) {
+  if ((query.error?.code === 'NOT_FOUND' || query.error?.status === 404) && !managedQuery.data?.data) {
     return (
       <section className="mx-auto max-w-xl space-y-4 py-12 text-center">
         <Alert tone="danger" title={t('organizations.notFound')}>
@@ -93,6 +105,11 @@ export function OrganizationDetailPage() {
 
   return (
     <section className="space-y-6">
+      {organization && organization.isPublished === false && (
+        <Alert tone="info">
+          {t('organizations.draftNotice', { defaultValue: 'Cette structure n’est pas encore publiée.' })}
+        </Alert>
+      )}
       <TranslationNotice meta={meta} lang={lang} label={t('common.translationFallback')} />
 
       <PageQueryState query={query} emptyText={t('organizations.notFound')}>

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { flushSync } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clearCsrfToken, getSession, logout, rememberCsrfToken } from '../api/auth.js';
 import { SUPPORTED_LANGS } from '../constants/config.js';
@@ -64,18 +65,22 @@ export function AuthProvider({ children }) {
         queryClient.clear();
       },
       setSession: (session) => {
-        void queryClient.cancelQueries({ queryKey: ['auth', 'session'] });
-        queryClient.setQueryData(['auth', 'session'], session);
-        rememberCsrfToken(session);
+        flushSync(() => {
+          void queryClient.cancelQueries({ queryKey: ['auth', 'session'] });
+          queryClient.setQueryData(['auth', 'session'], session);
+          rememberCsrfToken(session);
+        });
       },
       logout: async () => {
         void queryClient.cancelQueries({ queryKey: ['auth', 'session'] });
         try {
           await logout();
         } finally {
-          clearCsrfToken();
-          queryClient.clear();
-          queryClient.setQueryData(['auth', 'session'], null);
+          flushSync(() => {
+            clearCsrfToken();
+            queryClient.clear();
+            queryClient.setQueryData(['auth', 'session'], null);
+          });
         }
       },
       sessionExpired,

@@ -39,9 +39,9 @@ export function LoginPage() {
     }
     setErrors({});
     mutation.mutate(result.data, {
-      onSuccess: async (session) => {
+      onSuccess: (session) => {
         rememberCsrfToken(session);
-        await setSession(session);
+        setSession(session);
         navigate(next, { replace: true });
       },
     });

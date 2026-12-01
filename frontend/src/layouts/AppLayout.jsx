@@ -17,8 +17,11 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const onLogout = async () => {
-    await logout();
-    navigate(ROUTES.home, { replace: true });
+    try {
+      await logout();
+    } finally {
+      navigate(ROUTES.home, { replace: true });
+    }
   };
 
   const closeMenu = () => setMenuOpen(false);

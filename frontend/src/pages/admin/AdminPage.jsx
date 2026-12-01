@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Badge, Button, Input } from '../../components/common/index.js';
+import { Alert, Badge, Button, Input, Modal } from '../../components/common/index.js';
 import { QueryState } from '../../components/public/QueryState.jsx';
-import { listAdminUsers, suspendAdminUser, unsuspendAdminUser, grantUserRole, listAuditLogs, getOutboxHealth, runRetentionJob, triggerSearchReindex, getBackupStatus } from '../../api/admin.js';
+import { getAdminUser, listAdminUsers, revokeUserRole, suspendAdminUser, unsuspendAdminUser, grantUserRole, listAuditLogs, getOutboxHealth, runRetentionJob, triggerSearchReindex, getBackupStatus } from '../../api/admin.js';
 import { listReports, updateReport } from '../../api/reports.js';
 import { listReexaminations, decideReexamination } from '../../api/reexaminations.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
@@ -35,12 +35,14 @@ export function AdminPage() {
   const [q, setQ] = useState('');
   const [roleCode, setRoleCode] = useState('moderator_specialized');
   const [selectedUser, setSelectedUser] = useState('');
+  const [confirm, setConfirm] = useState(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   useDocumentMeta(t('admin.title'), t('admin.description'));
 
   const users = useQuery({ queryKey: ['admin', 'users', q], queryFn: ({ signal }) => listAdminUsers({ q }, { signal }) });
-  const audits = useQuery({ queryKey: ['admin', 'audit'], queryFn: ({ signal }) => listAuditLogs({ page: 1, pageSize: 20 }, { signal }), enabled: canAudit });
+  const selectedDetail = useQuery({ queryKey: ['admin', 'user', selectedUser], queryFn: ({ signal }) => getAdminUser(selectedUser, { signal }), enabled: Boolean(selectedUser) });
+  const audits = useQuery({ queryKey: ['admin', 'audit', selectedUser], queryFn: ({ signal }) => listAuditLogs({ actor: selectedUser || undefined, page: 1, pageSize: 20 }, { signal }), enabled: canAudit });
   const outbox = useQuery({ queryKey: ['admin', 'outbox'], queryFn: ({ signal }) => getOutboxHealth({ signal }), enabled: canAudit });
   const backups = useQuery({ queryKey: ['admin', 'backups'], queryFn: ({ signal }) => getBackupStatus({ signal }), enabled: canAudit });
   const reports = useQuery({ queryKey: ['admin', 'reports'], queryFn: ({ signal }) => listReports({ status: 'open', page: 1, pageSize: 20 }, { signal }), enabled: canAudit });
@@ -48,9 +50,10 @@ export function AdminPage() {
 
   function ok(m) { setMsg(m); setErr(''); }
   function bad(e) { setErr(e.message || t('common.error')); setMsg(''); }
-  const suspend = useMutation({ mutationFn: (id) => suspendAdminUser(id, { reason: 'admin' }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'users'] }); ok(t('admin.userUpdated')); }, onError: bad });
-  const unsuspend = useMutation({ mutationFn: (id) => unsuspendAdminUser(id, {}), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'users'] }); ok(t('admin.userUpdated')); }, onError: bad });
+  const suspend = useMutation({ mutationFn: (id) => suspendAdminUser(id, { reason: 'admin' }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'users'] }); qc.invalidateQueries({ queryKey: ['admin', 'user', selectedUser] }); ok(t('admin.userUpdated')); }, onError: bad });
+  const unsuspend = useMutation({ mutationFn: (id) => unsuspendAdminUser(id, {}), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'users'] }); qc.invalidateQueries({ queryKey: ['admin', 'user', selectedUser] }); ok(t('admin.userUpdated')); }, onError: bad });
   const grant = useMutation({ mutationFn: () => grantUserRole(selectedUser, { roleCode, scopeType: 'global' }), onSuccess: () => ok(t('admin.roleGranted')), onError: bad });
+  const revoke = useMutation({ mutationFn: ({ userRoleId, reason }) => revokeUserRole(selectedUser, userRoleId, { reason }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'user', selectedUser] }); ok(t('admin.roleRevoked')); }, onError: bad });
   const reindex = useMutation({ mutationFn: () => triggerSearchReindex({ full: false }), onSuccess: () => ok(t('admin.jobQueued')), onError: bad });
   const retention = useMutation({ mutationFn: () => runRetentionJob({ dryRun: true }), onSuccess: () => ok(t('admin.jobQueued')), onError: bad });
   const resolveReport = useMutation({ mutationFn: (id) => updateReport(id, { status: 'actioned', resolutionNote: 'Handled in admin' }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'reports'] }); ok(t('admin.userUpdated')); }, onError: bad });
@@ -98,6 +101,49 @@ export function AdminPage() {
             </div>
           )}
         </QueryState>
+        {selectedUser && (
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+            <h3 className="font-medium text-slate-900">{t('admin.selectedUser')}</h3>
+            <QueryState query={selectedDetail} emptyText={t('common.empty')}>
+              {(user) => (
+                <div className="mt-3 space-y-3">
+                  <div className="grid gap-2 text-sm sm:grid-cols-2">
+                    <p><span className="font-medium">{t('auth.login.email')}:</span> {user.email}</p>
+                    <p><span className="font-medium">{t('profile.displayName')}:</span> {user.displayName || '-'}</p>
+                    <p><span className="font-medium">Statut:</span> <Badge tone={STATUS_TONES[user.status] || 'neutral'}>{t(`admin.status.${user.status}`, { defaultValue: user.status })}</Badge></p>
+                    <p><span className="font-medium">{t('admin.roleLabel')}:</span> {(user.roles || []).map((role) => role.code).join(', ') || t('admin.noRole')}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {canSuspend && user.status !== 'suspended' && (
+                      <Button variant="danger" size="sm" onClick={() => setConfirm({ title: t('admin.suspend'), description: t('admin.suspendConfirm'), tone: 'danger', action: () => suspend.mutate(user.id) })}>
+                        {t('admin.suspend')}
+                      </Button>
+                    )}
+                    {canSuspend && user.status === 'suspended' && (
+                      <Button variant="secondary" size="sm" onClick={() => setConfirm({ title: t('admin.unsuspend'), description: t('admin.unsuspendConfirm'), tone: 'secondary', action: () => unsuspend.mutate(user.id) })}>
+                        {t('admin.unsuspend')}
+                      </Button>
+                    )}
+                  </div>
+                  {(user.roles || []).length > 0 && (
+                    <ul className="space-y-1 text-sm">
+                      {(user.roles || []).map((role) => (
+                        <li key={role.id || role.code} className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-white px-3 py-2">
+                          <span>{role.code}</span>
+                          {canGrant && (
+                            <Button variant="secondary" size="sm" onClick={() => setConfirm({ title: t('admin.revokeRole'), description: t('admin.revokeRoleConfirm'), tone: 'secondary', action: () => revoke.mutate({ userRoleId: role.id, reason: 'admin' }) })}>
+                              {t('admin.revoke')}
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </QueryState>
+          </div>
+        )}
         {canGrant && (
           <div className="grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_220px_auto]">
             <Input placeholder="ID utilisateur" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} aria-label="ID utilisateur" />
@@ -235,6 +281,21 @@ export function AdminPage() {
           </div>
         </section>
       )}
+      <Modal
+        open={Boolean(confirm)}
+        title={confirm?.title || ''}
+        onClose={() => setConfirm(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirm(null)}>{t('common.cancel')}</Button>
+            <Button variant={confirm?.tone === 'danger' ? 'danger' : 'primary'} onClick={() => { confirm?.action?.(); setConfirm(null); }}>
+              {t('common.confirm')}
+            </Button>
+          </>
+        }
+      >
+        <p>{confirm?.description}</p>
+      </Modal>
     </div>
   );
 }
